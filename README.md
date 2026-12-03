@@ -10,6 +10,9 @@ This is the build kit for the X Layer TapeOut Accelerate hackathon (deadline 202
 | `CLAUDE.md` | The build brief: architecture, specs, phases, gates, definition of done. Claude Code reads it automatically |
 | `docs/STRATEGY.md` | Pitch, users, revenue, competition, build plan, demo video script, submission answers, milestones, risks |
 | `docs/DECISIONS.md` | Decisions so far and why |
+| `docs/MAINNET_PLAYBOOK.md` | Wallets, OKB and USD₮0 budget, every transaction and its cost, approval rule |
+| `deployments/xlayer.json` | Single source of truth for on-chain addresses; feeds the app footer and verifier |
+| `docs/JUDGES.md`, `docs/SECURITY.md`, `NOTICE.md` | Templates Claude Code completes before submission |
 | `docs/design/` | `DESIGN.md` (tokens, components, screens) and the six mockup sources (`*.dc.html`) |
 | `docs/research/` | Three research reports: TapeOut technical brief, competitive landscape (~160 entries), organizer priorities |
 | `reference/` | Read-only snapshots of licensed TapeOut repos (specs, TapeKit, working tape-out and DeWEB scripts) |
@@ -27,7 +30,7 @@ claude                  # start Claude Code here, then paste the prompt from KIC
 ```
 
 ## Your jobs (the human on the team)
-1. Create 4 fresh wallets (deployer, relayer, delivery, agent) and split about 0.5 OKB between them, plus a few USD₮0 for the agent and test purchases.
+1. Create 4 fresh wallets (deployer, relayer, delivery, agent) and fund them exactly as `docs/MAINNET_PLAYBOOK.md` §1 says: 0.15 OKB plus 15 USD₮0 in total.
 2. Approve each OKB-spending transaction Claude Code proposes.
 3. At each gate, paste Claude Code's report to the orchestrator chat, then paste the review back.
 4. Recruit 5 real Lagos creators (Dec 4) and 5+ buyers (Dec 5–6).

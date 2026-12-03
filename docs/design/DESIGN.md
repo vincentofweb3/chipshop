@@ -41,6 +41,15 @@ Every shop gets a chip datasheet: part numbers in monospace, pinout diagrams for
 | `Verify.dc.html` | Public verifier `#/verify/:receiptId` | A plain-English headline of the right, "Re-checked live on X Layer", receipt facts, a rights grid, and share / OKLink actions |
 | `Dashboard.dc.html` | Seller dashboard | KPI tiles, recent sales (license, buyer or agent, amount, delivery status), product cards plus a drop zone, the "Your chip" card (ownership = the business), TapeSend alerts, and the DeWEB storefront |
 
+### Site footer (on every page; designed in `Main.dc.html`)
+- **Layout:** a dark band (`#111`) with four columns that stack on mobile:
+  1. **Brand:** logo, a one-line pitch, and a live network pill (`● X Layer mainnet · chain 196 · block N`, read from RPC every 15 s; the dot turns amber or red if the RPC fails).
+  2. **Product:** Explore, Open a shop, Library, Verify a license, Fees: 5%.
+  3. **Developers:** AI agents (x402), MCP server, tapeapi.json, GitHub, Security model.
+  4. **On-chain · verify everything:** Market contract, Processor `CHIP #N`, License template `circuit #T1 · 256/256 proven`, This site on DeWEB `<HQ>.2.<PROC>.tape`, and USD₮0. Every value is a shortened monospace address that links to OKLink (or the tapekit.org gateway).
+- **Data source:** every on-chain value comes from `deployments/xlayer.json` at build time; **no hard-coded addresses in components**. A value that is still `null` (before Phase 1) shows "pending deploy" in muted text, never a fake address.
+- **Bottom bar:** "© 2026 ChipShop. An independent project built on TapeOut and X Layer, not affiliated with or endorsed by TapeOut, OKX or Tether." plus Terms · Privacy · Status links. Terms and Privacy are short honest pages; Status shows delivery-service health from `/api/health`.
+
 Screens still to design in code with the same system: Explore grid, Storefront `#/s/:shopId` (a datasheet header plus product grid), Library, the add-product drawer (drop → encrypt progress → upload → price → list), the Agents page, and empty, error and loading states.
 
 ## Copy rules

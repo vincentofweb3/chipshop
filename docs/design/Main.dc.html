@@ -140,15 +140,61 @@ a{color:#141414}a:hover{color:#C46A26}
     </div>
   </section>
 
-  <footer style="border-top:1px solid #D8D2C4">
-    <div style="max-width:1280px;margin:0 auto;padding:28px 32px;display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;font-size:14px;color:#5A5A5A">
-      <span>ChipShop is an independent project built on TapeOut and X Layer. Not an official TapeOut product.</span>
-      <span class="mono">processor [ADDR] · template #[ID]</span>
+  <footer style="background:#111;color:#EDE7DA">
+    <div style="max-width:1280px;margin:0 auto;padding:64px 32px 40px;display:flex;flex-wrap:wrap;gap:48px">
+      <div style="flex:1 1 260px;min-width:0">
+        <div style="display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px">
+          <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="5" y="5" width="18" height="18" fill="#EDE7DA"/><path d="M5 9h-3M5 14h-3M5 19h-3M23 9h3M23 14h3M23 19h3M9 5v-3M14 5v-3M19 5v-3M9 23v3M14 23v3M19 23v3" stroke="#EDE7DA" stroke-width="1.5"/><path d="M5 5h4l-4 4z" fill="#111"/><rect x="11" y="11" width="6" height="6" fill="#C46A26"/></svg>
+          ChipShop
+        </div>
+        <p style="margin:14px 0 0;font-size:15px;line-height:1.55;color:#BDB4A2;max-width:300px">Sell files to people and AI agents. Paid in USD₮0, licensed by a TapeOut circuit.</p>
+        <div class="mono" style="display:inline-flex;align-items:center;gap:8px;margin-top:20px;padding:8px 12px;border:1px solid #333;font-size:12px;color:#D6CEBE;border-radius:2px"><span style="color:#3FBF7F">●</span> X Layer mainnet · chain 196 · block [live]</div>
+      </div>
+
+      <nav aria-label="Product" style="flex:0 1 160px;min-width:140px">
+        <h2 class="mono" style="margin:0 0 14px;font-size:12px;letter-spacing:.08em;color:#A89E8A;font-weight:600">PRODUCT</h2>
+        <ul style="margin:0;padding:0;list-style:none;font-size:15px;line-height:2.1">
+          <li><a href="#" style="color:#EDE7DA;text-decoration:none">Explore files</a></li>
+          <li><a href="Sell.dc.html" style="color:#EDE7DA;text-decoration:none">Open a shop</a></li>
+          <li><a href="#" style="color:#EDE7DA;text-decoration:none">Library</a></li>
+          <li><a href="Verify.dc.html" style="color:#EDE7DA;text-decoration:none">Verify a license</a></li>
+          <li><a href="#" style="color:#EDE7DA;text-decoration:none">Fees: 5%</a></li>
+        </ul>
+      </nav>
+
+      <nav aria-label="Developers" style="flex:0 1 180px;min-width:150px">
+        <h2 class="mono" style="margin:0 0 14px;font-size:12px;letter-spacing:.08em;color:#A89E8A;font-weight:600">DEVELOPERS</h2>
+        <ul style="margin:0;padding:0;list-style:none;font-size:15px;line-height:2.1">
+          <li><a href="#" style="color:#EDE7DA;text-decoration:none">AI agents (x402)</a></li>
+          <li><a href="#" style="color:#EDE7DA;text-decoration:none">MCP server</a></li>
+          <li><a href="#" style="color:#EDE7DA;text-decoration:none">tapeapi.json</a></li>
+          <li><a href="#" style="color:#EDE7DA;text-decoration:none">GitHub</a></li>
+          <li><a href="#" style="color:#EDE7DA;text-decoration:none">Security model</a></li>
+        </ul>
+      </nav>
+
+      <section aria-label="On-chain" style="flex:1 1 340px;min-width:0">
+        <h2 class="mono" style="margin:0 0 14px;font-size:12px;letter-spacing:.08em;color:#A89E8A;font-weight:600">ON-CHAIN · VERIFY EVERYTHING</h2>
+        <dl class="mono" style="margin:0;font-size:13px;border-top:1px solid #2A2A2A">
+          <div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #2A2A2A"><dt style="color:#A89E8A">Market contract</dt><dd style="margin:0"><a href="#" style="color:#F3C79A;text-decoration:none">[MARKET] ↗</a></dd></div>
+          <div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #2A2A2A"><dt style="color:#A89E8A">Processor</dt><dd style="margin:0"><a href="#" style="color:#F3C79A;text-decoration:none">CHIP #[PROC] ↗</a></dd></div>
+          <div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #2A2A2A"><dt style="color:#A89E8A">License template</dt><dd style="margin:0"><a href="#" style="color:#F3C79A;text-decoration:none">circuit #[T1] · 256/256 proven ↗</a></dd></div>
+          <div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #2A2A2A"><dt style="color:#A89E8A">This site on DeWEB</dt><dd style="margin:0"><a href="#" style="color:#F3C79A;text-decoration:none">[HQ].2.[PROC].tape ↗</a></dd></div>
+          <div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #2A2A2A"><dt style="color:#A89E8A">USD₮0</dt><dd style="margin:0"><a href="#" style="color:#F3C79A;text-decoration:none">0x779D…3736 ↗</a></dd></div>
+        </dl>
+      </section>
+    </div>
+
+    <div style="border-top:1px solid #2A2A2A">
+      <div style="max-width:1280px;margin:0 auto;padding:20px 32px;display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:center;font-size:13px;color:#A89E8A">
+        <span>© 2026 ChipShop. An independent project built on TapeOut and X Layer, not affiliated with or endorsed by TapeOut, OKX or Tether.</span>
+        <span style="display:flex;gap:20px"><a href="#" style="color:#D6CEBE;text-decoration:none">Terms</a><a href="#" style="color:#D6CEBE;text-decoration:none">Privacy</a><a href="#" style="color:#D6CEBE;text-decoration:none">Status</a></span>
+      </div>
     </div>
   </footer>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2600}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2950}}'>
 class Component extends DCLogic {
   renderVals() { return {}; }
 }
