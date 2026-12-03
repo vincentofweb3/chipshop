@@ -11,7 +11,15 @@
     "tapeSendHub": "0xe61A9C7213a6Aa616C246a2B569e555B417b25ee"
   },
   "chipshop": {
-    "processor": { "circuits": null, "transistors": null, "number": null, "tx": null },
+    "processor": {
+      "circuits": "0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355",
+      "transistors": "0x8e71FC45ff47E5a7bA1ad2960793ebAdD2739D9e",
+      "number": 30,
+      "name": "OrderGuard",
+      "tx": null,
+      "provisional": true,
+      "_note": "Using an existing processor (OrderGuard) because our own createCPU is blocked on a BEM fee (see docs/ADDRESSES.md). Not created by us -- tx is null because we didn't deploy it, we're building on it. Final processor decision due 2026-12-04 10:00 UTC; update this block (and provisional:false) once decided."
+    },
     "templateT1": { "id": null, "gateCount": null, "netlistSha256": null, "tx": null },
     "hq": { "id": null, "container": null, "dewebName": null, "gatewayUrl": null, "tx": null },
     "market": { "address": null, "deployBlock": null, "verifiedOnOklink": false, "tx": null },
@@ -19,5 +27,11 @@
     "deliveryX25519Pub": null
   },
   "exampleShops": [],
-  "decisions": { "paymentPath": "eip3009-receive", "storagePath": null, "refOnlyNetlistAccepted": true }
+  "decisions": { "paymentPath": "eip3009-receive", "storagePath": null, "refOnlyNetlistAccepted": true },
+  "wallets": {
+    "deployer": { "address": "0xaD8B04f81bAdE0a7854EF9B7A7dd90ea4B1192Ee", "okbWei": "152000000000000000", "readAt": "2026-12-03" },
+    "relayer": { "address": "0x986Cb0eE2C02F618B0636CfD6989167D37B39eD6", "okbWei": "0", "readAt": "2026-12-03" },
+    "delivery": { "address": "0xFE0bd796DDEa086253c9Fd212A924Bf21515340C", "okbWei": "0", "readAt": "2026-12-03" },
+    "agent": { "address": "0x8Cf278501156ED97d05c16B71148f1d4430B0c8b", "okbWei": "0", "readAt": "2026-12-03" }
+  }
 }

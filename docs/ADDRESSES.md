@@ -51,9 +51,18 @@ All values below were read live from `https://rpc.xlayer.tech` on 2026-12-03 (bl
 
 **Decision (Spike S0, per CLAUDE.md §9 S0 pass condition): use EIP-3009 `receiveWithAuthorization` as the payment path.** USD₮0 is a standard FiatToken-style EIP-3009 implementation on X Layer; both typehashes were independently recomputed and match on-chain values exactly. No fallback to permit or approve is needed for the primary buy flow (`buyWithAuthorization`); `buy()` with `transferFrom` after `approve` stays in as CLAUDE.md's required fallback for flows with no relayer.
 
-## Wallets
+## Wallets (funded 2026-12-03, per orchestrator)
 
-`.env` currently has **placeholder text, not real keys**, in `DEPLOYER_PK`, `RELAYER_PK`, `DELIVERY_PK`, `AGENT_PK` and `DELIVERY_X25519_SK` (confirmed by inspecting value shape, never printed). These need to be generated and funded with OKB before any spending transaction (S3/S4, Phase 1 deploys). No OKB has been spent yet — this entire spike was read-only.
+`.env` now holds real keys (never printed; confirmed present only by checking value shape). Addresses and live balances, read 2026-12-03:
+
+| Role | Address | Balance | Note |
+|---|---|---|---|
+| Deployer | `0xaD8B04f81bAdE0a7854EF9B7A7dd90ea4B1192Ee` | `0.152 OKB` | Funded, ready for Phase 1 spends |
+| Relayer | `0x986Cb0eE2C02F618B0636CfD6989167D37B39eD6` | `0` | Top up from deployer only when Phase 1 needs it, with orchestrator go-ahead |
+| Delivery | `0xFE0bd796DDEa086253c9Fd212A924Bf21515340C` | `0` | Same |
+| Agent | `0x8Cf278501156ED97d05c16B71148f1d4430B0c8b` | `0` | Gets 5 USD₮0 later; no OKB needed (gasless) |
+
+`.env` confirmed `chmod 600` and covered by `.gitignore` (`git check-ignore -v .env` → matched by `.gitignore:1:.env`).
 
 ## Spike S1 — netlist TS port, T1, shop wrapper (done, off-chain only)
 
@@ -66,12 +75,16 @@ All values below were read live from `https://rpc.xlayer.tech` on 2026-12-03 (bl
 
 Ran against `anvil --fork-url https://rpc.xlayer.tech --chain-id 196` (local, port 8545), using anvil's well-known dev test keys (public Foundry defaults, fake funds, zero real-world value — not used for anything beyond this local fork).
 
-**Blocker found — `createCPU` currently reverts for any brand-new processor name on live mainnet state**, independent of payment method. Confirmed three independent ways:
-1. On the anvil fork, from multiple different sender accounts, with native `value` anywhere from 0 to 1 OKB and 1 wei to deployFee() exactly: always reverts. A `value` of exactly `0` is the only case that returns a decoded reason, custom error `0xfb8f41b2(address,uint256,uint256)` with args `(factory, 0, 10000000)` — not a known OpenZeppelin error; the 4byte-directory name `ERC20InsufficientAllowance` it resolves to is a hash collision, not the real cause (ruled out below).
-2. Read-only `eth_call` directly against live mainnet (`rpc.xlayer.tech`, no funds needed), impersonating the real address that successfully created processor #479 ("AgentLock", block 77,540,805, `value=0`): replaying with a **new** name (e.g. "AgentLockTest") fails identically. Replaying with the **exact already-used** name "AgentLock"/"ALOCK" "succeeds" in simulation — but that's almost certainly just the CREATE2-deterministic address replay of an already-deployed pair, not proof a fresh name would work.
-3. A clean `forge script` dry-run (`contracts/script/ProbeCreateCPU.s.sol`, not a deliverable — a throwaway probe) against a fresh fork of live mainnet: used `deal()` to give a test address 100 USD₮0 and `approve()`'d the factory for exactly `deployFee()` (10 USD₮0 at 6 decimals) before calling `createCPU` with a brand-new name. **Still reverts with the identical error and args**, even though the allowance (confirmed logged: `10000000`) and balance (`100000000`) are both sufficient — which rules out the ERC20-allowance reading of the error.
+**Root cause found (2026-12-03, 2nd pass): `createCPU`'s fee is paid in BEM, not OKB or USD₮0.** `ERC20InsufficientAllowance(address,uint256,uint256)` (selector `0xfb8f41b2`) was the real error all along — the earlier USD₮0 approval test (below) ruled out USD₮0 specifically, which is what sent us looking further. Traced the most recent successful `CPUCreated` on live mainnet (processor #480 "Leash Policy", block 77,545,512, tx `0x98a739725d287cd4c03c6356fbb4a77841dcc6e963cd511428dc6604f56a03c3`) with `cast run --trace`:
+```
+createCPU(...) [delegatecall into impl 0x336e9F0F...]
+  ├─ BEM (0x60e62Efa9405d6873C5deaBD4E6CC91c25363952)::transferFrom(creator, 0x571d447f...(hub owner), 10000000)
+  ├─ new beacon proxy (transistors) ... new beacon proxy (circuits) ... initialize(...) x2
+  └─ emit CPUCreated(...)
+```
+`deployFee()` returning `10000000` is **0.1 BEM** (8 decimals), pulled via `transferFrom(creator, treasury, deployFee())` — not native value at all. That explains every earlier observation: `value=0` hit the allowance check cleanly (decoded error, `spender=factory, allowance=0, needed=10000000`); any nonzero native `value` hit a different, silent failure path first (the function likely isn't truly payable in the current implementation, or a leftover-value refund fails). Earlier USD₮0 approval test (`contracts/script/ProbeCreateCPU.s.sol`) correctly ruled out USD₮0 as the fee token — it's BEM.
 
-Net: `createCPU` looks broken for new processors right now, for everyone, regardless of how the fee is paid. This blocks taping out our own "ChipShop" processor (CLAUDE.md §3.2 step 1) until it's fixed or we get guidance.
+**Fix: `BEM.approve(factory, deployFee())`, then `createCPU(...)` with `value: 0`.** Cost: 0.1 BEM. We hold 0 BEM in any wallet; acquiring it needs a DEX swap (BEM/OKB pool on Uniswap v4, `PoolManager 0x360e68faccca8ca495c1b759fd9eee466db9fb32` per the tech brief) of unknown but likely small size — X Layer's bridged BEM supply is tiny (~15,955 BEM total per `totalSupply()`), so 0.1 BEM should be cheap, but I haven't quoted the swap and don't want to guess a price. **Proposing this as the fix, pending a swap-cost check and your go — see Gate 0b report.**
 
 **Fallback used to still complete S2's real goal (tape-out + REF-only + eval mechanics):** taped out on **OrderGuard** (processor #30, `0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355`), whose transistors are still mintable, entirely on the fork:
 1. Minted 92 NAND (T1's gate count) on OrderGuard transistors: `mint(0, 92)` for `0.00986 OKB` (`protocolFee()` 6.6e14 + `mintPrice()` 1e14 × 92). Fork tx succeeded.
@@ -80,6 +93,16 @@ Net: `createCPU` looks broken for new processors right now, for everyone, regard
 4. `eval` on both circuits matches our off-chain spec exactly for every row tested, e.g. `eval(31, 0xff) = 0xdf`, `eval(32, 0x03) = 0xd9` (U=redistribute, allowed, M=4, rCommercial/rRedistribute/rAttribution all set) — hand-checked against the spec bit-by-bit.
 
 **Decision: REF-only netlists are accepted; no output-buffer fallback (CLAUDE.md §3.1's contingency) is needed.** `shop.ts` ships as the plain 55-byte single-REF encoder.
+
+## Alternative processors (ranked, in case we don't build on our own)
+
+| Rank | Processor | Address | ERC-721 name | Creator-side mintPrice | Transistor supply | Circuits so far | Notes |
+|---|---|---|---|---|---|---|---|
+| 1 | **#0** | `0x839bdD6fa7A66416A609A735e11DE5411B98574e` | "OnlyTestXLayer" | 0 | **100,000 / 100,000 minted — exhausted** | ≥106 (binary-search floor) | Almost certainly the TapeOut team's own bootstrap/test processor (name says it all) — the preferred pick per the brief, but **disqualified: no remaining transistor supply to mint new NAND from.** |
+| 2 | **#30 OrderGuard** | `0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355` | "OrderGuard" / OGD | 0.0001 OKB/gate | 1,824 / 10,000 minted — 8,176 left | 31 (we just added #31, #32 on the fork) | Neutral third party, not a competitor. **Already empirically validated end-to-end in Spike S2** (T1 + REF-only shop taped out and eval'd correctly). Lowest-risk pick. |
+| 3 | **#382 Tape Pool Policy** | `0xdc76f123838b5398A173D215a2c8338Ad189C9a8` | "Tape Pool Policy" | 0.00001 OKB/gate (10x cheaper than OrderGuard) | 615 / 10,000 minted — 9,385 left | — | From TapePool (one of our `reference/` sources — a credit-policy project, not a marketplace competitor). Cheapest minting, plenty of headroom. Untested by us so far. |
+
+**Recommendation:** if the BEM swap for our own processor turns out to be nontrivial, use **OrderGuard** — it's already proven to work for our exact use case this session, at low mint cost. Either way, the market contract reads the processor address from `deployments/xlayer.json`, so switching later is a config change, not a rewrite.
 
 ## Open items for S3–S4
 
