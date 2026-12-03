@@ -1,0 +1,29 @@
+{
+  "name": "@zhen/indexer",
+  "version": "0.1.0",
+  "description": "Indexes every TapeOut processor and circuit on X Layer, plus FabX PoD task data, into SQLite for Zhen verdicts.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "zhen-index": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "sync": "node dist/cli.js sync"
+  },
+  "dependencies": {
+    "@noble/hashes": "^2.4.0",
+    "@zhen/core": "0.1.0"
+  }
+}

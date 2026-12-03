@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+out/
+cache/
+broadcast/*/31337/
+*.log
+.DS_Store
+server/data/*.sqlite*
+coverage/

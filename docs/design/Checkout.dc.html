@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mobile checkout</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&amp;family=Space+Grotesk:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#141414}a:hover{color:#C46A26}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F3F0E8;color:#141414;font-family:'Space Grotesk',system-ui,sans-serif;display:flex;flex-direction:column">
+  <div style="padding:20px 20px 12px;border-bottom:1px solid #D8D2C4;display:flex;align-items:center;gap:12px">
+    <a href="Product.dc.html" aria-label="Back" style="display:flex;width:44px;height:44px;align-items:center;justify-content:center;text-decoration:none"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4l-6 6 6 6" fill="none" stroke="#141414" stroke-width="2"/></svg></a>
+    <div style="font-weight:700;font-size:18px">Checkout</div>
+  </div>
+
+  <div style="padding:20px;display:flex;gap:14px;align-items:center;border-bottom:1px solid #D8D2C4">
+    <div style="width:64px;height:64px;background:#E6DFD0;border:1px solid #141414;flex:none"></div>
+    <div style="min-width:0">
+      <div style="font-weight:700;font-size:17px">Lagos UI Kit</div>
+      <div style="font-size:14px;color:#5A5A5A">Commercial · 1 seat</div>
+      <div class="mono" style="font-size:20px;font-weight:600;margin-top:2px">27.00 USD₮0</div>
+    </div>
+  </div>
+
+  <ol style="list-style:none;margin:0;padding:20px;display:flex;flex-direction:column;gap:0;flex:1 1 auto">
+    <sc-for list="{{steps}}" as="s" hint-placeholder-count="5">
+      <li style="display:flex;gap:14px;min-height:64px">
+        <div style="display:flex;flex-direction:column;align-items:center;flex:none;width:24px">
+          <span style="{{s.dot}}"></span>
+          <span style="{{s.line}}"></span>
+        </div>
+        <div style="padding-bottom:14px;min-width:0">
+          <div style="font-weight:500;font-size:16px;color:{{s.color}}">{{s.title}}</div>
+          <div class="mono" style="font-size:12px;color:#6A6A6A;margin-top:2px;word-break:break-all">{{s.detail}}</div>
+        </div>
+      </li>
+    </sc-for>
+  </ol>
+
+  <div style="padding:16px 20px 28px;border-top:1px solid #D8D2C4;background:#F8F6F0">
+    <sc-if value="{{showVerified}}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;align-items:center;gap:10px;padding:12px;background:#E3EFE7;border:1px solid #1E6B47;border-radius:2px;margin-bottom:12px">
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10l4 4 8-8" fill="none" stroke="#1E6B47" stroke-width="2.5"/></svg>
+        <span style="font-size:14px;color:#14472F">SHA-256 matches the seller's commitment</span>
+      </div>
+    </sc-if>
+    <button type="button" onClick="{{advance}}" style="width:100%;font:inherit;font-weight:500;font-size:17px;padding:15px;min-height:52px;background:{{ctaBg}};color:{{ctaFg}};border:1px solid #141414;border-radius:2px;cursor:pointer">{{cta}}</button>
+    <p style="margin:10px 0 0;font-size:12px;color:#5A5A5A;text-align:center">{{foot}}</p>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { step: 0 }; }
+  renderVals() {
+    const st = this.state.step;
+    const defs = [
+      ['Sign payment authorization', 'One signature. No OKB needed.'],
+      ['Paid into escrow', 'tx 0x4be1…a07f · block 41,288,310'],
+      ['Key delivered on-chain', 'tx 0x91c0…3d2e · 6.2 s after payment'],
+      ['Decrypting in your browser', 'XChaCha20-Poly1305 · 38.2 MB'],
+      ['Verified and ready', 'receipt #318 · rights: COMMERCIAL']
+    ];
+    const steps = defs.map((d, i) => {
+      const done = i < st, active = i === st;
+      const c = done ? '#1E6B47' : active ? '#C46A26' : '#B8B0A0';
+      return {
+        title: d[0], detail: (done || active) ? d[1] : ' ',
+        color: done || active ? '#141414' : '#8A8173',
+        dot: 'width:14px;height:14px;margin-top:4px;border-radius:2px;border:2px solid ' + c + ';background:' + (done ? c : 'transparent'),
+        line: i === defs.length - 1 ? 'display:none' : 'flex:1;width:2px;background:' + (done ? '#1E6B47' : '#D8D2C4') + ';margin:4px 0'
+      };
+    });
+    const ctas = ['Sign & pay 27.00', 'Waiting for delivery…', 'Decrypt file', 'Verifying…', 'Save lagos-ui-kit.fig', 'Start over'];
+    const foots = ['Funds stay in escrow until the key is delivered.', 'Usually under 15 seconds.', 'The key only works for your wallet.', 'Checking every byte.', 'Your license proof is in Library.', ''];
+    return {
+      steps,
+      cta: ctas[st], foot: foots[st],
+      ctaBg: st >= 4 ? '#1E6B47' : '#C46A26', ctaFg: st >= 4 ? '#FFFFFF' : '#141414',
+      showVerified: st >= 4,
+      advance: () => this.setState({ step: st >= 5 ? 0 : st + 1 })
+    };
+  }
+}
+</script>
+</body>
+</html>
