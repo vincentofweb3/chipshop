@@ -94,6 +94,21 @@ createCPU(...) [delegatecall into impl 0x336e9F0F...]
 
 **Decision: REF-only netlists are accepted; no output-buffer fallback (CLAUDE.md §3.1's contingency) is needed.** `shop.ts` ships as the plain 55-byte single-REF encoder.
 
+## T1 taped out on mainnet for real (2026-12-04)
+
+Previously T1 only existed on the anvil fork (spike S2). Now on real mainnet, on OrderGuard (processor #272):
+
+| # | Action | Value | Tx hash |
+|---|---|---|---|
+| 1 | `mint(0, 92)` — 92 NAND for T1's gates | 0.00986 OKB | `0x4ca57c5465becf0937ed5786736892477c0799210aa988023c75f51b11d65800` |
+| 2 | `tapeout(T1 netlist, 8, 8)` | 0.0013 OKB | `0x4ec09316895956f012a476896b246520265858bb6a3072d77ad31c8ba24eda55` |
+
+**T1 is circuit #33 on OrderGuard.** `circuitInfo(33)` = (8, 8, 0, 92). `netlist(33)` byte-for-byte matches our TS encoder. `eval` matches the spec exactly for every row tested (`eval(33,0x00)=0x01`, `eval(33,0x01)=0x04`, `eval(33,0xff)=0xdf`, `eval(33,0xe1)=0x15`). `netlistSha256 = 0xbfb02d41510150b1da811e70561a87807fe4202867c280a806dfb2825a5b48b9`. Recorded in `deployments/xlayer.json`.
+
+Total spent: 0.01117 OKB. **Running total across all mainnet spends today: 0.08207 (S4) + 0.01117 (T1) = 0.09324 OKB** (deployer balance now ~0.0587 OKB).
+
+**Still pending:** taping out a real shop wrapper (REF to T1 #33) on mainnet — only done on the fork so far — and deploying `ChipShopMarket` pointed at processor #272 / templateId 33.
+
 ## Alternative processors (ranked, in case we don't build on our own)
 
 | Rank | Processor | Address | ERC-721 name | Creator-side mintPrice | Transistor supply | Circuits so far | Notes |

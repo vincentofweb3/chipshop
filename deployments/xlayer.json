@@ -20,7 +20,15 @@
       "provisional": true,
       "_note": "Using an existing processor (OrderGuard) because our own createCPU is blocked on a BEM fee (see docs/ADDRESSES.md). Not created by us -- tx is null because we didn't deploy it, we're building on it. Final processor decision due 2026-12-04 10:00 UTC; update this block (and provisional:false) once decided."
     },
-    "templateT1": { "id": null, "gateCount": null, "netlistSha256": null, "tx": null },
+    "templateT1": {
+      "id": "33",
+      "gateCount": 92,
+      "netlistSha256": "0xbfb02d41510150b1da811e70561a87807fe4202867c280a806dfb2825a5b48b9",
+      "tx": {
+        "mintNand92": "0x4ca57c5465becf0937ed5786736892477c0799210aa988023c75f51b11d65800",
+        "tapeout": "0x4ec09316895956f012a476896b246520265858bb6a3072d77ad31c8ba24eda55"
+      }
+    },
     "hq": {
       "id": "32",
       "container": "0x4b7389abE3C5119614901eBF321bEB7F53C20663",
