@@ -72,14 +72,29 @@
       "file": "scripts/sample-products/chipshop-datasheet-guide.md",
       "cipherRef": "deweb:0x4b7389abE3C5119614901eBF321bEB7F53C20663/files/a68bc06c41b94c60f10a8af7ac1c958a1c3e72fd112a78c3f3126ba265f672f3.bin",
       "listProductTx": "0x697210928cd32d52d842f52823ab97326e576c60a0db43f8e9a2dc35a6fb3742",
-      "note": "verified end-to-end: upload, list, quote, read-back, unseal and decrypt all confirmed byte-for-byte against the original file; not yet purchased (no USD0 in any wallet yet)"
+      "note": "GATE 1: fully purchased and delivered for real, see exampleReceipts[0]"
+    }
+  ],
+  "exampleReceipts": [
+    {
+      "receiptId": "1",
+      "productId": "1",
+      "buyer": "0x8Cf278501156ED97d05c16B71148f1d4430B0c8b",
+      "userInputs": 0,
+      "paid": "500000",
+      "status": "delivered",
+      "buyTx": "0x76c920d389e37d9170ba63f70d5294cdc20640b69f752a03dc4edfac8f57fada",
+      "approveTx": "0xcd8fa60a2f60c2980543e30b21c91fc69ced162e6ee12e9775d4dcacaadd7be6",
+      "deliverTx": "0xbdc4bd1c9f33fd458d8ea678d21c3e062f9f9e11144d24eb081ccec7df8e7da9",
+      "deliveredBy": "automatic delivery worker (server/src/delivery/worker.ts), not a manual script",
+      "note": "GATE 1 purchase. Bought via the buy() fallback path (approve+buy, not EIP-3009 -- that path is implemented but untested with a real signature). Buyer-side decrypt independently verified byte-for-byte against the original file using a key re-derived from nothing but the buyer's wallet signature."
     }
   ],
   "decisions": { "paymentPath": "eip3009-receive", "storagePath": "deweb-fallback", "refOnlyNetlistAccepted": true },
   "wallets": {
     "deployer": { "address": "0xaD8B04f81bAdE0a7854EF9B7A7dd90ea4B1192Ee", "okbWei": "45368726954436348", "readAt": "2026-12-04" },
     "relayer": { "address": "0x986Cb0eE2C02F618B0636CfD6989167D37B39eD6", "okbWei": "10000000000000000", "readAt": "2026-12-04" },
-    "delivery": { "address": "0xFE0bd796DDEa086253c9Fd212A924Bf21515340C", "okbWei": "2000000000000000", "readAt": "2026-12-04" },
-    "agent": { "address": "0x8Cf278501156ED97d05c16B71148f1d4430B0c8b", "okbWei": "0", "readAt": "2026-12-03" }
+    "delivery": { "address": "0xFE0bd796DDEa086253c9Fd212A924Bf21515340C", "okbWei": "1997754759887738", "readAt": "2026-12-04" },
+    "agent": { "address": "0x8Cf278501156ED97d05c16B71148f1d4430B0c8b", "okbWei": "18809807650110856", "readAt": "2026-12-04" }
   }
 }

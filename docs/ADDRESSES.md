@@ -132,7 +132,27 @@ Funded relayer (0.01 OKB) and delivery (0.002 OKB) from the deployer, gas-only n
 
 **Verified the entire pipeline for real** with `scripts/verify-product.mjs` (new): read the ciphertext back from `SiteRegistry`, unsealed the content key with `DELIVERY_X25519_SK` (exactly what the delivery worker will do), decrypted it, and confirmed the result matches the original file **byte-for-byte**. Also confirmed live pricing against the real shop/template circuit: `quote(1, personal/1-seat)` → allowed, $0.50 (×1); `quote(1, redistribute/unlimited)` → allowed, $20.00 (×40) — matches the spec exactly.
 
-**What's proven now, for real, on mainnet:** circuit license logic, shop registration, product listing, DeWEB storage upload/read, live on-chain pricing via `eval`, and the full seal → upload → read-back → unseal → decrypt content pipeline. **What's not proven yet:** an actual purchase (`buyWithAuthorization`/`buy` + `deliver`) — every wallet currently holds 0 USD₮0, so there's nothing to pay with. That's the one remaining piece for Gate 1 ("one real end-to-end purchase on mainnet").
+## GATE 1 — real end-to-end purchase on mainnet (2026-12-04)
+
+The agent wallet came to hold real USD₮0 (15.03, recovered from a separate security incident, fully unrelated to this project — see conversation history; moved there deliberately by the user, not by us). With explicit, scoped go-ahead for exactly one $0.50 test purchase, ran the full flow for real:
+
+| Step | Tx hash |
+|---|---|
+| `approve(market, 500000)` from agent | `0xcd8fa60a2f60c2980543e30b21c91fc69ced162e6ee12e9775d4dcacaadd7be6` |
+| `buy(1, 0, buyerKey)` from agent (fallback path, not EIP-3009 — see below) | `0x76c920d389e37d9170ba63f70d5294cdc20640b69f752a03dc4edfac8f57fada` |
+| `deliver(1, sealedKey)` — **the real automatic delivery worker**, not a manual script | `0xbdc4bd1c9f33fd458d8ea678d21c3e062f9f9e11144d24eb081ccec7df8e7da9` |
+
+**`buyerKey` was derived from a real wallet signature** (`personal_sign` over the exact fixed text, via `deriveBuyerKey` in `packages/crypto`), not a random value — the same deterministic flow a buyer's browser would run.
+
+**Found and fixed a real production bug en route**: `server/src/delivery/liveMarketClient.ts` paged `getLogs` in 10,000-block windows per CLAUDE.md §6, but `rpc.xlayer.tech` itself hard-caps `eth_getLogs` at 100 blocks — every poll was failing silently in a retry loop. Fixed the window to 100. Started the real server (`pnpm -C server dev`) with a fresh SQLite DB; its delivery worker caught the `Purchased` event on its own, unsealed `sealedKeyForService`, resealed it to the buyer's key, and called `deliver` — all without any manual intervention. A parallel manual delivery attempt (written as a fallback in case the worker was still catching up) correctly reverted "not in escrow" because the worker had already succeeded — exactly the idempotency the contract is supposed to guarantee.
+
+**Verified from the buyer's side, independently**: re-derived the same `buyerKey`/secret from nothing but a fresh wallet signature (no stored state), fetched the `Delivered` event's `sealedKey`, unsealed it with the buyer's own secret (not the delivery service's), decrypted the ciphertext read back from DeWEB, and confirmed it **matches the original file byte-for-byte**.
+
+**Payout math confirmed exact**: the deployer wallet (which currently holds all three payee roles — treasury, template-1%-royalty author, and shop-94%-owner — since nothing's been transferred apart) received exactly 500,000 units (**$0.50**, not a penny more), matching `paid` on the receipt precisely. Delivery wallet spent negligible gas (~0.0000022 OKB). Agent wallet's USD₮0 dropped by exactly $0.50, nothing else touched.
+
+**Gate 1's core requirement is met**: shop mint, listing, buy, delivery, decrypt, and verify, all real, all on mainnet, every tx hash above. The one asterisk: this used the `buy()` fallback (approve + buy) rather than `buyWithAuthorization` (EIP-3009, fully gasless) — that path is implemented and fork-tested, but has not yet been exercised with a real signature on mainnet. Worth doing once the relayer's role in that flow is wired up end-to-end.
+
+**What's proven now, for real, on mainnet:** circuit license logic, shop registration, product listing, DeWEB storage upload/read, live on-chain pricing via `eval`, the full seal → upload → read-back → unseal → decrypt pipeline, a real purchase, real automatic delivery, and independent buyer-side verification. **Still open:** the gasless EIP-3009 path specifically, OKLink contract verification (attempted, hit a `PARAM_ILLEGAL` error mid-session — see below), and the AI-agent/x402 demo purchase (different `userInputs`, higher price — needs its own explicit go-ahead on amount).
 
 ## Alternative processors (ranked, in case we don't build on our own)
 

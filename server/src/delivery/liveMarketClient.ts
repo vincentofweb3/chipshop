@@ -13,7 +13,11 @@ import { getDeliveryWalletClient, parseAddress, publicClient } from "../lib/chai
 import { loadDeployments } from "../lib/deployments.js";
 import type { MarketClient, PurchasedEvent } from "./types.js";
 
-const LOG_WINDOW = 10_000n; // CLAUDE.md §6: page getLogs in 10k-block windows.
+// CLAUDE.md §6 says to page in 10k-block windows, but rpc.xlayer.tech itself
+// enforces a hard 100-block max per eth_getLogs call (confirmed empirically --
+// anything larger errors with "block range greater than 100 max"), so that's
+// the real constraint to page by here.
+const LOG_WINDOW = 100n;
 
 function hexToBytes(hex: string): Uint8Array {
   const clean = hex.startsWith("0x") ? hex.slice(2) : hex;
