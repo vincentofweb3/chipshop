@@ -124,7 +124,15 @@ Treasury set to the deployer wallet (`0xaD8B04f81bAdE0a7854EF9B7A7dd90ea4B1192Ee
 
 **Deployer balance now: 0.057384 OKB** (started the day at 0.152 OKB — ~0.0946 OKB spent in total across S4, T1, the shop wrapper, the market deploy and registration).
 
-**Still open:** list a product on shop #34 (needs a real file to encrypt/hash, or a placeholder), fund the relayer/delivery wallets, verify the market source on OKLink, and the real TapeRelay console step if we want it (see below) instead of the DeWEB fallback already wired up.
+## Relayer and delivery wallets funded, first real product listed and verified end-to-end (2026-12-04)
+
+Funded relayer (0.01 OKB) and delivery (0.002 OKB) from the deployer, gas-only needs for their future roles. Deployer now at ~0.0454 OKB.
+
+**Product #1 listed on shop #34**, using `scripts/list-product.mjs` (new reusable seeding tool): encrypted `scripts/sample-products/chipshop-datasheet-guide.md` (816 bytes plain), sealed its content key to the delivery service's X25519 pubkey (`0x4d7252da8a4290287dc645bfafa5a867895b6e511cfd64871d4465cebc0a2d75`, now recorded in `deployments/xlayer.json`), uploaded the 870-byte ciphertext to the HQ container via the DeWEB fallback, and called `listProduct(34, 0.50 USD0, ...)`. Tx: `0x697210928cd32d52d842f52823ab97326e576c60a0db43f8e9a2dc35a6fb3742`.
+
+**Verified the entire pipeline for real** with `scripts/verify-product.mjs` (new): read the ciphertext back from `SiteRegistry`, unsealed the content key with `DELIVERY_X25519_SK` (exactly what the delivery worker will do), decrypted it, and confirmed the result matches the original file **byte-for-byte**. Also confirmed live pricing against the real shop/template circuit: `quote(1, personal/1-seat)` → allowed, $0.50 (×1); `quote(1, redistribute/unlimited)` → allowed, $20.00 (×40) — matches the spec exactly.
+
+**What's proven now, for real, on mainnet:** circuit license logic, shop registration, product listing, DeWEB storage upload/read, live on-chain pricing via `eval`, and the full seal → upload → read-back → unseal → decrypt content pipeline. **What's not proven yet:** an actual purchase (`buyWithAuthorization`/`buy` + `deliver`) — every wallet currently holds 0 USD₮0, so there's nothing to pay with. That's the one remaining piece for Gate 1 ("one real end-to-end purchase on mainnet").
 
 ## Alternative processors (ranked, in case we don't build on our own)
 

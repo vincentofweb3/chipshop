@@ -79,6 +79,9 @@ importers:
 
   scripts:
     dependencies:
+      '@chipshop/crypto':
+        specifier: workspace:*
+        version: link:../packages/crypto
       dotenv:
         specifier: ^16.4.7
         version: 16.6.1

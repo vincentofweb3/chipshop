@@ -52,7 +52,7 @@
       "tx": "0x745840701ca19ee4e261536a1d1bee6a4b2a827700d0322ac05fc60b15c5d7e2"
     },
     "treasury": "0xaD8B04f81bAdE0a7854EF9B7A7dd90ea4B1192Ee",
-    "deliveryX25519Pub": null
+    "deliveryX25519Pub": "0x4d7252da8a4290287dc645bfafa5a867895b6e511cfd64871d4465cebc0a2d75"
   },
   "exampleShops": [
     {
@@ -64,11 +64,22 @@
       "note": "first real shop, registered with ChipShopMarket"
     }
   ],
+  "exampleProducts": [
+    {
+      "productId": "1",
+      "shopId": "34",
+      "basePrice": "500000",
+      "file": "scripts/sample-products/chipshop-datasheet-guide.md",
+      "cipherRef": "deweb:0x4b7389abE3C5119614901eBF321bEB7F53C20663/files/a68bc06c41b94c60f10a8af7ac1c958a1c3e72fd112a78c3f3126ba265f672f3.bin",
+      "listProductTx": "0x697210928cd32d52d842f52823ab97326e576c60a0db43f8e9a2dc35a6fb3742",
+      "note": "verified end-to-end: upload, list, quote, read-back, unseal and decrypt all confirmed byte-for-byte against the original file; not yet purchased (no USD0 in any wallet yet)"
+    }
+  ],
   "decisions": { "paymentPath": "eip3009-receive", "storagePath": "deweb-fallback", "refOnlyNetlistAccepted": true },
   "wallets": {
-    "deployer": { "address": "0xaD8B04f81bAdE0a7854EF9B7A7dd90ea4B1192Ee", "okbWei": "152000000000000000", "readAt": "2026-12-03" },
-    "relayer": { "address": "0x986Cb0eE2C02F618B0636CfD6989167D37B39eD6", "okbWei": "0", "readAt": "2026-12-03" },
-    "delivery": { "address": "0xFE0bd796DDEa086253c9Fd212A924Bf21515340C", "okbWei": "0", "readAt": "2026-12-03" },
+    "deployer": { "address": "0xaD8B04f81bAdE0a7854EF9B7A7dd90ea4B1192Ee", "okbWei": "45368726954436348", "readAt": "2026-12-04" },
+    "relayer": { "address": "0x986Cb0eE2C02F618B0636CfD6989167D37B39eD6", "okbWei": "10000000000000000", "readAt": "2026-12-04" },
+    "delivery": { "address": "0xFE0bd796DDEa086253c9Fd212A924Bf21515340C", "okbWei": "2000000000000000", "readAt": "2026-12-04" },
     "agent": { "address": "0x8Cf278501156ED97d05c16B71148f1d4430B0c8b", "okbWei": "0", "readAt": "2026-12-03" }
   }
 }

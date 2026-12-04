@@ -6,9 +6,11 @@
   "scripts": {
     "deweb:plan": "node deweb-publish.mjs plan --dir ../app/dist",
     "deweb:verify": "node deweb-publish.mjs verify --dir ../app/dist",
-    "deweb:publish": "node deweb-publish.mjs publish --dir ../app/dist"
+    "deweb:publish": "node deweb-publish.mjs publish --dir ../app/dist",
+    "list-product": "node list-product.mjs"
   },
   "dependencies": {
+    "@chipshop/crypto": "workspace:*",
     "dotenv": "^16.4.7",
     "viem": "^2.21.54"
   }
