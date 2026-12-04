@@ -22,7 +22,7 @@
     },
     "templateT1": { "id": null, "gateCount": null, "netlistSha256": null, "tx": null },
     "hq": {
-      "id": 32,
+      "id": "32",
       "container": "0x4b7389abE3C5119614901eBF321bEB7F53C20663",
       "dewebName": "32.2.272.tape",
       "gatewayUrl": "https://32-2-272.tapekit.org/",
@@ -42,7 +42,7 @@
     "deliveryX25519Pub": null
   },
   "exampleShops": [],
-  "decisions": { "paymentPath": "eip3009-receive", "storagePath": null, "refOnlyNetlistAccepted": true },
+  "decisions": { "paymentPath": "eip3009-receive", "storagePath": "deweb-fallback", "refOnlyNetlistAccepted": true },
   "wallets": {
     "deployer": { "address": "0xaD8B04f81bAdE0a7854EF9B7A7dd90ea4B1192Ee", "okbWei": "152000000000000000", "readAt": "2026-12-03" },
     "relayer": { "address": "0x986Cb0eE2C02F618B0636CfD6989167D37B39eD6", "okbWei": "0", "readAt": "2026-12-03" },

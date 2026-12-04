@@ -1,18 +1,22 @@
 // POST /api/upload (CLAUDE.md §6).
 //
-// Real, unit-tested today: request validation (size cap, cipherSha256
-// match), and the SiteRegistry chunking math for the DeWEB fallback path
-// (putFile first chunk <=24000B, then appendChunk for the rest).
+// Real, wired up and unit-tested: request validation (size cap,
+// cipherSha256 match), the SiteRegistry chunking math (putFile first chunk
+// <=24000B, then appendChunk for the rest), and the DeWEB fallback upload
+// itself -- spike S3 decided this is the storage path (TapeRelay's own
+// AI-facing runbook says developer-key generation is a human console step,
+// not something to automate; see docs/ADDRESSES.md "Spike S3"). The HQ
+// container exists on mainnet as of spike S4.
 //
-// Stubbed, with a clear thrown error: the actual network call to either
-// backend, because neither is live yet -- TapeRelay needs a
-// TAPERELAY_DEV_KEY (spike S3 not run) and the DeWEB fallback needs the HQ
-// container, which is still null in deployments/xlayer.json (spike S4).
+// Still a clear thrown error if someone sets TAPERELAY_DEV_KEY: the
+// @tapestore/client integration itself was never built, on purpose.
 
 import { Hono } from "hono";
 import { sha256Hex } from "@chipshop/crypto";
 import { BadRequestError, NotImplementedError } from "../lib/errors.js";
 import { loadDeployments } from "../lib/deployments.js";
+import { uploadCiphertextToDeweb } from "../lib/dewebUpload.js";
+import { createLiveDewebStorageClient } from "../lib/liveDewebStorageClient.js";
 
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB, per CLAUDE.md §6 MVP cap
 export const SITE_REGISTRY_CHUNK_BYTES = 24000; // putFile first chunk + appendChunk cap, CLAUDE.md §1
@@ -75,21 +79,23 @@ export function uploadRoute() {
     const deployments = loadDeployments();
     if (process.env.TAPERELAY_DEV_KEY) {
       throw new NotImplementedError(
-        "TAPERELAY_DEV_KEY is set, but the @tapestore/client integration (spike S3) is not wired up in " +
-          "this skeleton -- no network call to TapeRelay is implemented yet",
+        "TAPERELAY_DEV_KEY is set, but the @tapestore/client integration was never built -- spike S3 " +
+          "decided on the DeWEB fallback instead (see docs/ADDRESSES.md)",
       );
     }
     if (!deployments.chipshop.hq.container) {
       throw new NotImplementedError(
-        "pending Spike S4 / Phase 1: DeWEB fallback storage needs chipshop.hq.container, which is still " +
-          "null in deployments/xlayer.json -- HQ container has not been opened on mainnet yet",
+        "DeWEB fallback storage needs chipshop.hq.container, which is still null in deployments/xlayer.json",
       );
     }
-    // From here: chunkForSiteRegistry(buf), then putFile(container,
-    // `files/${cipherSha256}.bin`, "application/octet-stream", cipherSha256,
-    // first) followed by appendChunk(...) for each rest[] chunk, via the
-    // deployer/relayer wallet. Left unimplemented pending the above.
-    throw new NotImplementedError("no storage backend is configured yet");
+
+    const result = await uploadCiphertextToDeweb(
+      buf,
+      cipherSha256 as `0x${string}`,
+      deployments.chipshop.hq.container,
+      createLiveDewebStorageClient(),
+    );
+    return c.json({ cipherRef: result.cipherRef, txHashes: result.txHashes });
   });
 
   return app;

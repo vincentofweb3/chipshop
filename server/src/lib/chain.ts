@@ -55,6 +55,15 @@ export function getRelayerWalletClient(): XLayerWalletClient {
   return createWalletClient({ account, chain: xLayer, transport: http(RPC_URL) });
 }
 
+/** Pays for DeWEB fallback-storage uploads (CLAUDE.md §6, MAINNET_PLAYBOOK.md §1's "contingency" budget line). */
+export function getDeployerWalletClient(): XLayerWalletClient {
+  const account = accountFromEnv("DEPLOYER_PK");
+  if (!account) {
+    throw new Error("DEPLOYER_PK is not set in .env -- cannot submit DeWEB storage transactions");
+  }
+  return createWalletClient({ account, chain: xLayer, transport: http(RPC_URL) });
+}
+
 export function getDeliveryWalletClient(): XLayerWalletClient {
   const account = accountFromEnv("DELIVERY_PK");
   if (!account) {
