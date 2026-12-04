@@ -107,7 +107,11 @@ Previously T1 only existed on the anvil fork (spike S2). Now on real mainnet, on
 
 Total spent: 0.01117 OKB. **Running total across all mainnet spends today: 0.08207 (S4) + 0.01117 (T1) = 0.09324 OKB** (deployer balance now ~0.0587 OKB).
 
-**Still pending:** taping out a real shop wrapper (REF to T1 #33) on mainnet — only done on the fork so far — and deploying `ChipShopMarket` pointed at processor #272 / templateId 33.
+**Shop wrapper also taped out for real** (policy pc=pa=pr=1, all-allow): `tapeout(0x0257f319...000001, 5, 8)` for 0.0013 OKB, tx `0x51428955a52ba0112a859a6a7793956d27760ddadd74123eddcb6b1afb35f4b3` → **circuit #34**. REF-only accepted on the first try again. `circuitInfo(34)` = (5, 8, 0, 92). `eval` matches the spec exactly (`eval(34,0x00)=0x01`, `eval(34,0x03)=0xd9`, `eval(34,0x1d)=0x1b`). Recorded in `deployments/xlayer.json`'s `exampleShops`.
+
+**Running total today: 0.08207 (S4) + 0.01117 (T1) + 0.0013 (shop #34) = 0.09454 OKB** (deployer balance now ~0.0574 OKB).
+
+**Still pending, and needs your input:** deploying `ChipShopMarket` needs a `treasury` address, which is still `null` in `deployments/xlayer.json` — none of the 4 wallet roles was designated as treasury. I'd default to the deployer wallet unless you want a separate one; it's a constructor immutable, so it can't be changed later. `registerShop` for #34 also needs a live market to register against, so that's blocked on the same thing.
 
 ## Alternative processors (ranked, in case we don't build on our own)
 

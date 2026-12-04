@@ -49,7 +49,15 @@
     "treasury": null,
     "deliveryX25519Pub": null
   },
-  "exampleShops": [],
+  "exampleShops": [
+    {
+      "shopId": "34",
+      "policy": { "pc": true, "pa": true, "pr": true },
+      "owner": "0xaD8B04f81bAdE0a7854EF9B7A7dd90ea4B1192Ee",
+      "tx": "0x51428955a52ba0112a859a6a7793956d27760ddadd74123eddcb6b1afb35f4b3",
+      "note": "first real shop wrapper on mainnet; not yet registered with ChipShopMarket (no market deployed yet)"
+    }
+  ],
   "decisions": { "paymentPath": "eip3009-receive", "storagePath": "deweb-fallback", "refOnlyNetlistAccepted": true },
   "wallets": {
     "deployer": { "address": "0xaD8B04f81bAdE0a7854EF9B7A7dd90ea4B1192Ee", "okbWei": "152000000000000000", "readAt": "2026-12-03" },
