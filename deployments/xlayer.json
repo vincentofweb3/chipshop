@@ -45,8 +45,13 @@
       "live": true,
       "_note": "hello-world only; the real app has not been published here yet"
     },
-    "market": { "address": null, "deployBlock": null, "verifiedOnOklink": false, "tx": null },
-    "treasury": null,
+    "market": {
+      "address": "0x988441AE56e5A66cFDAc660dd60d8AB6b1A78DaC",
+      "deployBlock": 77633956,
+      "verifiedOnOklink": false,
+      "tx": "0x745840701ca19ee4e261536a1d1bee6a4b2a827700d0322ac05fc60b15c5d7e2"
+    },
+    "treasury": "0xaD8B04f81bAdE0a7854EF9B7A7dd90ea4B1192Ee",
     "deliveryX25519Pub": null
   },
   "exampleShops": [
@@ -54,8 +59,9 @@
       "shopId": "34",
       "policy": { "pc": true, "pa": true, "pr": true },
       "owner": "0xaD8B04f81bAdE0a7854EF9B7A7dd90ea4B1192Ee",
-      "tx": "0x51428955a52ba0112a859a6a7793956d27760ddadd74123eddcb6b1afb35f4b3",
-      "note": "first real shop wrapper on mainnet; not yet registered with ChipShopMarket (no market deployed yet)"
+      "tapeoutTx": "0x51428955a52ba0112a859a6a7793956d27760ddadd74123eddcb6b1afb35f4b3",
+      "registerShopTx": "0x8402effd712966ba61154c084a0850a03da713aa21dbadc7f6e75e3fdc1b8797",
+      "note": "first real shop, registered with ChipShopMarket"
     }
   ],
   "decisions": { "paymentPath": "eip3009-receive", "storagePath": "deweb-fallback", "refOnlyNetlistAccepted": true },

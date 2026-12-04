@@ -111,7 +111,20 @@ Total spent: 0.01117 OKB. **Running total across all mainnet spends today: 0.082
 
 **Running total today: 0.08207 (S4) + 0.01117 (T1) + 0.0013 (shop #34) = 0.09454 OKB** (deployer balance now ~0.0574 OKB).
 
-**Still pending, and needs your input:** deploying `ChipShopMarket` needs a `treasury` address, which is still `null` in `deployments/xlayer.json` — none of the 4 wallet roles was designated as treasury. I'd default to the deployer wallet unless you want a separate one; it's a constructor immutable, so it can't be changed later. `registerShop` for #34 also needs a live market to register against, so that's blocked on the same thing.
+## ChipShopMarket deployed and shop #34 registered (2026-12-04)
+
+Treasury set to the deployer wallet (`0xaD8B04f81bAdE0a7854EF9B7A7dd90ea4B1192Ee`) — no dedicated treasury wallet was created among the 4 roles, and this is the lowest-friction choice for now; it's a constructor immutable so changing it later means a redeploy.
+
+| Action | Value | Tx hash |
+|---|---|---|
+| `DeployMarket.s.sol` (`forge script ... --broadcast`) | gas only, 2,731,501 gas | `0x745840701ca19ee4e261536a1d1bee6a4b2a827700d0322ac05fc60b15c5d7e2` (block 77,633,956) |
+| `registerShop(34, "ChipShop HQ demo shop")` | gas only | `0x8402effd712966ba61154c084a0850a03da713aa21dbadc7f6e75e3fdc1b8797` |
+
+**`ChipShopMarket: 0x988441AE56e5A66cFDAc660dd60d8AB6b1A78DaC`** — constructor args: processor `0x57F319...Aa355` (OrderGuard), templateId 33, usdt0, treasury (deployer), relayer, deliverer, owner (deployer). `shops(34)` returns `(registered=true, policy=7)`; `stats()` shows 1 shop. Not yet verified on OKLink. Recorded in `deployments/xlayer.json`.
+
+**Deployer balance now: 0.057384 OKB** (started the day at 0.152 OKB — ~0.0946 OKB spent in total across S4, T1, the shop wrapper, the market deploy and registration).
+
+**Still open:** list a product on shop #34 (needs a real file to encrypt/hash, or a placeholder), fund the relayer/delivery wallets, verify the market source on OKLink, and the real TapeRelay console step if we want it (see below) instead of the DeWEB fallback already wired up.
 
 ## Alternative processors (ranked, in case we don't build on our own)
 
