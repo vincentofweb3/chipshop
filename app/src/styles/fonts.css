@@ -1,0 +1,9 @@
+/* Local, DeWEB-compliant font subsets (CLAUDE.md §0.12 -- no off-chain URLs,
+   relative paths only). These @import the latin-subset woff2 files shipped
+   inside node_modules/@fontsource/*; Vite bundles them as local relative
+   assets in the build output. No network request happens at runtime. */
+@import "@fontsource/space-grotesk/latin-400.css";
+@import "@fontsource/space-grotesk/latin-500.css";
+@import "@fontsource/space-grotesk/latin-700.css";
+@import "@fontsource/jetbrains-mono/latin-400.css";
+@import "@fontsource/jetbrains-mono/latin-600.css";

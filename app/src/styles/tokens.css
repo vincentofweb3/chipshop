@@ -1,0 +1,61 @@
+/* ChipShop "Datasheet" design tokens. Source of truth: docs/design/DESIGN.md */
+:root {
+  /* paper / ink */
+  --paper: #F3F0E8;
+  --paper-raised: #F8F6F0;
+  --paper-sunk: #ECE7DC;
+  --ink: #141414;
+  --ink-2: #3A3A3A;
+  --ink-3: #5A5A5A;
+  --rule: #D8D2C4;
+
+  /* accents */
+  --copper: #C46A26;
+  --copper-soft: #F3C79A;
+  --solder: #1E6B47;
+  --solder-tint: #E3EFE7;
+  --amber: #D9A21B;
+  --amber-text: #8A6A12;
+
+  /* dark panels */
+  --dark: #111111;
+  --dark-2: #1C1C1C;
+  --dark-rule: #2A2A2A;
+  --silkscreen: #EDE7DA;
+  --silkscreen-muted: #A89E8A;
+  --silkscreen-2: #D6CEBE;
+  --copper-on-dark: #F3C79A;
+  --green-on-dark: #3FBF7F;
+
+  /* type */
+  --font-ui: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --fs-hero: clamp(2.5rem, 4.5vw + 1.5rem, 5.5rem);
+  --fs-section: clamp(1.75rem, 2.2vw + 1.2rem, 2.75rem);
+  --fs-card-head: clamp(1.25rem, 1vw + 1rem, 1.75rem);
+  --fs-body-lg: 1.0625rem;
+  --fs-body: 1rem;
+  --fs-body-sm: 0.9375rem;
+  --fs-label: 0.8125rem;
+  --fs-label-sm: 0.75rem;
+
+  /* shape */
+  --radius: 2px;
+  --hairline: 1px;
+  --grid: 8px;
+  --max-width: 1280px;
+
+  --focus-ring: 2px solid var(--copper);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --transition-fast: 120ms ease;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --transition-fast: 0ms;
+  }
+}
