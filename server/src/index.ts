@@ -1,7 +1,77 @@
 import { Hono } from "hono";
+import { loadEnv } from "./lib/env.js";
+
+loadEnv();
+
+import { openDb } from "./db/index.js";
+import { healthRoute } from "./routes/health.js";
+import { sponsorRoute } from "./routes/sponsor.js";
+import { uploadRoute } from "./routes/upload.js";
+import { blobRoute } from "./routes/blob.js";
+import { relayBuyRoute } from "./routes/relayBuy.js";
+import { x402Route } from "./routes/x402.js";
+import { wellKnownRoute } from "./routes/wellKnown.js";
+import { startDeliveryWorker } from "./delivery/worker.js";
+import { createLiveMarketClient } from "./delivery/liveMarketClient.js";
+import { loadDeployments } from "./lib/deployments.js";
+
+const db = openDb();
+
+function baseUrl(): string {
+  return process.env.PUBLIC_BASE_URL ?? `http://localhost:${process.env.PORT ?? "8787"}`;
+}
+
+// --- delivery worker bootstrap -------------------------------------------
+// Only starts if both DELIVERY_X25519_SK and a deployed market are
+// configured. Otherwise the server still runs (routes/health report the
+// real "not configured" state) -- this is Phase 1 skeleton, not a crash.
+let deliveryWorkerRunning = false;
+const deliveryConfigured = Boolean(
+  process.env.DELIVERY_X25519_SK && loadDeployments().chipshop.market.address,
+);
+
+if (deliveryConfigured) {
+  try {
+    const deployments = loadDeployments();
+    const sk = process.env.DELIVERY_X25519_SK!;
+    const skBytes = Uint8Array.from(Buffer.from(sk.startsWith("0x") ? sk.slice(2) : sk, "hex"));
+    const stop = startDeliveryWorker({
+      db,
+      market: createLiveMarketClient(),
+      deliveryServiceSecretKey: skBytes,
+      startBlock: BigInt(deployments.chipshop.market.deployBlock ?? 0),
+      log: (msg) => console.log(`[delivery] ${msg}`),
+    });
+    deliveryWorkerRunning = true;
+    process.on("SIGTERM", stop);
+    process.on("SIGINT", stop);
+  } catch (err) {
+    console.warn(`[delivery] failed to start: ${err instanceof Error ? err.message : String(err)}`);
+  }
+} else {
+  console.log(
+    "[delivery] worker not started: needs DELIVERY_X25519_SK and a deployed ChipShopMarket address " +
+      "(deployments/xlayer.json chipshop.market.address is pending deploy)",
+  );
+}
 
 const app = new Hono();
 
-app.get("/api/health", (c) => c.json({ ok: true }));
+app.route("/", healthRoute(db, { running: deliveryWorkerRunning, configured: deliveryConfigured }));
+app.route("/", sponsorRoute(db));
+app.route("/", uploadRoute());
+app.route("/", blobRoute());
+app.route("/", relayBuyRoute());
+app.route("/", x402Route(baseUrl));
+app.route("/", wellKnownRoute(baseUrl));
+
+app.onError((err, c) => {
+  const httpStatus = (err as { httpStatus?: number }).httpStatus;
+  if (httpStatus) {
+    return c.json({ error: err.name, message: err.message }, httpStatus as 400 | 429 | 501);
+  }
+  console.error(err);
+  return c.json({ error: "InternalError", message: "unexpected server error" }, 500);
+});
 
 export default app;
