@@ -14,7 +14,7 @@
     "processor": {
       "circuits": "0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355",
       "transistors": "0x8e71FC45ff47E5a7bA1ad2960793ebAdD2739D9e",
-      "number": 30,
+      "number": 272,
       "name": "OrderGuard",
       "tx": null,
       "provisional": true,
@@ -24,13 +24,18 @@
     "hq": {
       "id": 32,
       "container": "0x4b7389abE3C5119614901eBF321bEB7F53C20663",
-      "dewebName": "32.2.30.tape",
-      "gatewayUrl": "https://32-2-30.tapekit.org/",
+      "dewebName": "32.2.272.tape",
+      "gatewayUrl": "https://32-2-272.tapekit.org/",
       "tx": {
         "mintNand": "0xb3260d512246df87ba76078edc935346149bc05f6f1fc49aee8d69f861cf265d",
         "tapeout": "0x1c9b945bda546c640abb6569bd28679b2a4cfc1cebff4bd1e84a92f84fe04a0b",
-        "open": "0xae8e5ba57bb865754a58145b40fdb79fc453827d58b37fe3885cc168ac60c9c5"
-      }
+        "open": "0xae8e5ba57bb865754a58145b40fdb79fc453827d58b37fe3885cc168ac60c9c5",
+        "helloWorldPutFile": "0xc840830f521ca8d0b299b3167c8b1ea0101935358e1279478d0309df7d327b84",
+        "helloWorldSetFallback": "0xada3350cb1da947cf992ccaa45de7be96c6cb31c92b47c724c0acb4ab592763d",
+        "helloWorldBind": "0x06424cf515f02b8e75b8e0b6935a0abb2eb0ea2a2a07e1900e7ece72f2805f97"
+      },
+      "live": true,
+      "_note": "hello-world only; the real app has not been published here yet"
     },
     "market": { "address": null, "deployBlock": null, "verifiedOnOklink": false, "tx": null },
     "treasury": null,

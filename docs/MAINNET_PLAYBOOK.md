@@ -43,7 +43,7 @@ Use 4 separate fresh wallets, with keys only in `.env`. **Total to buy: 0.15 OKB
 
 Setup total: about **0.10–0.13 OKB**.
 
-**Status (2026-12-04):** row 1 (`createCPU`) is blocked (see above) — building on OrderGuard `0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355` (processor #30) instead, no deploy fee needed. Rows 4–5 (HQ tape-out + container open) are **done**: HQ circuit #32, container `0x4b7389abE3C5119614901eBF321bEB7F53C20663`, 0.08206 OKB spent total (tx hashes in `docs/ADDRESSES.md`). Rows 2–3 (T1) and 6–7 (market deploy, DeWEB publish) are still pending.
+**Status (2026-12-04):** row 1 (`createCPU`) is blocked (see above) — building on OrderGuard `0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355` (processor #272) instead, no deploy fee needed. Rows 4–5 (HQ tape-out + container open) are **done**: HQ circuit #32, container `0x4b7389abE3C5119614901eBF321bEB7F53C20663`, 0.08206 OKB spent total (tx hashes in `docs/ADDRESSES.md`). Rows 2–3 (T1) and 6–7 (market deploy, DeWEB publish) are still pending.
 
 ## 3. Per-use transactions (Phase 1 onwards)
 | Event | Tx | Paid by | Cost |
