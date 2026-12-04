@@ -21,7 +21,17 @@
       "_note": "Using an existing processor (OrderGuard) because our own createCPU is blocked on a BEM fee (see docs/ADDRESSES.md). Not created by us -- tx is null because we didn't deploy it, we're building on it. Final processor decision due 2026-12-04 10:00 UTC; update this block (and provisional:false) once decided."
     },
     "templateT1": { "id": null, "gateCount": null, "netlistSha256": null, "tx": null },
-    "hq": { "id": null, "container": null, "dewebName": null, "gatewayUrl": null, "tx": null },
+    "hq": {
+      "id": 32,
+      "container": "0x4b7389abE3C5119614901eBF321bEB7F53C20663",
+      "dewebName": "32.2.30.tape",
+      "gatewayUrl": "https://32-2-30.tapekit.org/",
+      "tx": {
+        "mintNand": "0xb3260d512246df87ba76078edc935346149bc05f6f1fc49aee8d69f861cf265d",
+        "tapeout": "0x1c9b945bda546c640abb6569bd28679b2a4cfc1cebff4bd1e84a92f84fe04a0b",
+        "open": "0xae8e5ba57bb865754a58145b40fdb79fc453827d58b37fe3885cc168ac60c9c5"
+      }
+    },
     "market": { "address": null, "deployBlock": null, "verifiedOnOklink": false, "tx": null },
     "treasury": null,
     "deliveryX25519Pub": null
