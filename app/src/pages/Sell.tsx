@@ -1,7 +1,21 @@
 import { useState } from "react";
 import { DEPLOYMENTS } from "../lib/deployments.js";
 import { buildShopNetlistPreview } from "../lib/license.js";
+import { mintShop, type MintResult, type MintStep } from "../lib/sell.js";
 import { useWallet } from "../lib/wallet.js";
+
+const MINT_STAGES: { step: MintStep; label: string }[] = [
+  { step: "signing-create", label: "Sign terms" },
+  { step: "minting", label: "Minting" },
+  { step: "signing-register", label: "Sign ownership" },
+  { step: "registering", label: "Registering" },
+  { step: "done", label: "Done ✓" },
+];
+
+function mintStageIndex(step: MintStep | "idle" | "error"): number {
+  const i = MINT_STAGES.findIndex((s) => s.step === step);
+  return i;
+}
 
 const TOGGLE_DEFS: { key: "pc" | "pa" | "pr"; label: string; sub: string }[] = [
   { key: "pc", label: "Commercial use", sub: "Clients, products, ads" },
@@ -12,6 +26,24 @@ const TOGGLE_DEFS: { key: "pc" | "pa" | "pr"; label: string; sub: string }[] = [
 export default function Sell() {
   const wallet = useWallet();
   const [policy, setPolicy] = useState({ pc: true, pa: false, pr: false });
+  const [meta, setMeta] = useState("My shop");
+  const [mintState, setMintState] = useState<{ phase: MintStep | "idle" | "error"; error?: string; result?: MintResult }>({ phase: "idle" });
+
+  const minting = mintState.phase !== "idle" && mintState.phase !== "error" && mintState.phase !== "done";
+
+  async function handleMint() {
+    if (!wallet.address) {
+      await wallet.connect();
+      return;
+    }
+    setMintState({ phase: "signing-create" });
+    try {
+      const result = await mintShop(wallet, policy, meta, (step) => setMintState({ phase: step }));
+      setMintState({ phase: "done", result });
+    } catch (err) {
+      setMintState({ phase: "error", error: err instanceof Error ? err.message : String(err) });
+    }
+  }
 
   const templateId = DEPLOYMENTS.chipshop.templateT1.id;
   const processor = DEPLOYMENTS.chipshop.processor.circuits;
@@ -48,7 +80,7 @@ export default function Sell() {
           <button type="button" className="btn btn-dark" onClick={wallet.connect} disabled={wallet.connecting} style={{ marginBottom: 8 }}>
             {wallet.connecting ? "Connecting…" : "Connect wallet"}
           </button>
-          <div>Step 1 (connect) is skipped in this preview -- you can still try the policy toggles below.</div>
+          <div>Connect to mint. You can still try the policy toggles below without connecting.</div>
         </div>
       ) : null}
 
@@ -85,6 +117,17 @@ export default function Sell() {
         </div>
       </div>
 
+      <label style={{ display: "block", marginBottom: 16 }}>
+        <span style={{ display: "block", fontSize: 14, fontWeight: 500, marginBottom: 6 }}>Shop name</span>
+        <input
+          type="text"
+          value={meta}
+          onChange={(e) => setMeta(e.target.value)}
+          maxLength={80}
+          style={{ width: "100%", padding: "10px 12px", border: "1px solid var(--rule)", borderRadius: "var(--radius)", fontSize: 15, background: "#FFFDF8" }}
+        />
+      </label>
+
       <div style={{ background: "var(--dark)", color: "var(--silkscreen)", padding: 16, borderRadius: "var(--radius)" }}>
         <div className="mono" style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "var(--silkscreen-muted)" }}>
           <span>PREVIEW · CHIP-{DEPLOYMENTS.chipshop.processor.number}-NEW</span>
@@ -106,17 +149,53 @@ export default function Sell() {
       </div>
 
       <div style={{ marginTop: 24, padding: "16px 0 0", borderTop: "1px solid var(--rule)" }}>
-        <button
-          type="button"
-          className="btn btn-primary btn-block"
-          disabled
-          title="The sponsor endpoint (POST /api/shops/sponsor) isn't live yet -- this will mint for free once Phase 1 ships."
-        >
-          Mint my shop chip
+        <button type="button" className="btn btn-primary btn-block" disabled={minting} onClick={handleMint}>
+          {!wallet.address
+            ? "Connect wallet to mint"
+            : minting
+              ? `${MINT_STAGES[Math.max(mintStageIndex(mintState.phase), 0)].label}…`
+              : mintState.phase === "done"
+                ? "Minted ✓ · mint another"
+                : "Mint my shop chip"}
         </button>
         <p style={{ margin: "10px 0 0", fontSize: 12, color: "var(--ink-3)", textAlign: "center" }}>
-          Free. ChipShop pays the tape-out fee and sends the NFT to your wallet. Coming in Phase 1.
+          Free. ChipShop pays the tape-out fee and sends the NFT to your wallet. Two signatures, no gas.
         </p>
+
+        {mintState.phase !== "idle" ? (
+          <div style={{ marginTop: 16 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 4 }}>
+              {MINT_STAGES.map((s, i) => {
+                const active = i <= mintStageIndex(mintState.phase);
+                return (
+                  <span
+                    key={s.step}
+                    className="mono"
+                    style={{
+                      fontSize: 11,
+                      textAlign: "center",
+                      flex: 1,
+                      color: active ? "var(--solder)" : "var(--ink-3)",
+                      borderTop: `2px solid ${active ? "var(--solder)" : "var(--rule)"}`,
+                      paddingTop: 6,
+                    }}
+                  >
+                    {s.label}
+                  </span>
+                );
+              })}
+            </div>
+            {mintState.phase === "error" ? (
+              <p style={{ margin: "10px 0 0", fontSize: 13, color: "var(--amber-text, #8A6A12)" }}>{mintState.error}</p>
+            ) : null}
+            {mintState.phase === "done" && mintState.result ? (
+              <p style={{ margin: "10px 0 0", fontSize: 13, color: "var(--ink-2)" }}>
+                Shop #{mintState.result.shopId} is live. <a href={`#/s/${mintState.result.shopId}`}>Open your storefront</a> ·{" "}
+                <a href={`#/dashboard`}>Go to dashboard</a>
+              </p>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </main>
   );
