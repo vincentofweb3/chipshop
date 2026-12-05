@@ -9,6 +9,7 @@ import Explore from "./pages/Explore.js";
 import Verify from "./pages/Verify.js";
 import VerifyLookup from "./pages/VerifyLookup.js";
 import Library from "./pages/Library.js";
+import Agents from "./pages/Agents.js";
 import ComingSoon from "./pages/ComingSoon.js";
 import { matchRoute, useHashPath } from "./lib/router.js";
 
@@ -46,7 +47,7 @@ function renderRoute(path: string) {
   if (matchRoute("/verify", path)) return <VerifyLookup />;
   if (matchRoute("/sell", path)) return <Sell />;
   if (matchRoute("/dashboard", path)) return <Dashboard />;
-  if (matchRoute("/agents", path)) return <ComingSoon title="For AI agents" note="MCP config, an x402 curl example and the tapeapi.json link are on the build list." />;
+  if (matchRoute("/agents", path)) return <Agents />;
   if (matchRoute("/terms", path)) return <ComingSoon title="Terms" />;
   if (matchRoute("/privacy", path)) return <ComingSoon title="Privacy" />;
   if (matchRoute("/status", path)) return <ComingSoon title="Status" note="Delivery-service health from /api/health will show here once the server exists." />;
