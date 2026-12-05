@@ -3,6 +3,7 @@ import Footer from "./components/Footer.js";
 import Landing from "./pages/Landing.js";
 import Product from "./pages/Product.js";
 import Sell from "./pages/Sell.js";
+import Storefront from "./pages/Storefront.js";
 import Verify from "./pages/Verify.js";
 import VerifyLookup from "./pages/VerifyLookup.js";
 import ComingSoon from "./pages/ComingSoon.js";
@@ -28,7 +29,7 @@ function renderRoute(path: string) {
   if (matchRoute("/explore", path)) return <ComingSoon title="Explore" note="The product grid is on the build list -- browse products from the Product page link for now." />;
   if (matchRoute("/s/:shopId", path)) {
     const params = matchRoute("/s/:shopId", path)!;
-    return <ComingSoon title={`Storefront · shop ${params.shopId}`} note="The chip-datasheet storefront (part number, pinout, policy LEDs) is on the build list." />;
+    return <Storefront shopId={params.shopId} />;
   }
   if (matchRoute("/p/:productId", path)) {
     const params = matchRoute("/p/:productId", path)!;
