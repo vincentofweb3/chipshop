@@ -49,6 +49,9 @@
       "address": "0x988441AE56e5A66cFDAc660dd60d8AB6b1A78DaC",
       "deployBlock": 77633956,
       "verifiedOnOklink": false,
+      "verifiedOnSourcify": true,
+      "sourcifyUrl": "https://repo.sourcify.dev/196/0x988441AE56e5A66cFDAc660dd60d8AB6b1A78DaC",
+      "_note": "OKLink's own verify API returns PARAM_ILLEGAL for reasons not documented publicly (tried their verify-source-code-plugin endpoint and the bare /api path; neither worked, and forge's oklink verifier gave no more detail). Verified on Sourcify instead -- exact_match on both creation and runtime bytecode, a legitimate open-standard alternative.",
       "tx": "0x745840701ca19ee4e261536a1d1bee6a4b2a827700d0322ac05fc60b15c5d7e2"
     },
     "treasury": "0xaD8B04f81bAdE0a7854EF9B7A7dd90ea4B1192Ee",

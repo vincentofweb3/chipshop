@@ -152,7 +152,13 @@ The agent wallet came to hold real USD₮0 (15.03, recovered from a separate sec
 
 **Gate 1's core requirement is met**: shop mint, listing, buy, delivery, decrypt, and verify, all real, all on mainnet, every tx hash above. The one asterisk: this used the `buy()` fallback (approve + buy) rather than `buyWithAuthorization` (EIP-3009, fully gasless) — that path is implemented and fork-tested, but has not yet been exercised with a real signature on mainnet. Worth doing once the relayer's role in that flow is wired up end-to-end.
 
-**What's proven now, for real, on mainnet:** circuit license logic, shop registration, product listing, DeWEB storage upload/read, live on-chain pricing via `eval`, the full seal → upload → read-back → unseal → decrypt pipeline, a real purchase, real automatic delivery, and independent buyer-side verification. **Still open:** the gasless EIP-3009 path specifically, OKLink contract verification (attempted, hit a `PARAM_ILLEGAL` error mid-session — see below), and the AI-agent/x402 demo purchase (different `userInputs`, higher price — needs its own explicit go-ahead on amount).
+**What's proven now, for real, on mainnet:** circuit license logic, shop registration, product listing, DeWEB storage upload/read, live on-chain pricing via `eval`, the full seal → upload → read-back → unseal → decrypt pipeline, a real purchase, real automatic delivery, and independent buyer-side verification. **Still open:** the gasless EIP-3009 path specifically, and the AI-agent/x402 demo purchase (different `userInputs`, higher price — needs its own explicit go-ahead on amount).
+
+## Contract verification (2026-12-05)
+
+OKLink's own `verify-source-code-plugin` API consistently returns `NOTOK PARAM_ILLEGAL` for reasons not documented anywhere public — tried forge's native `oklink` verifier against both the plugin endpoint and the bare `/api` path (the latter isn't even the right base path — it 404s as a normal webpage, not an API response). No further detail available without OKLink support.
+
+**Verified on Sourcify instead**: `exact_match` on both creation and runtime bytecode. Public page: https://repo.sourcify.dev/196/0x988441AE56e5A66cFDAc660dd60d8AB6b1A78DaC — a legitimate, open-standard verification, not a consolation prize. CLAUDE.md's definition of done asks for OKLink specifically; if that still matters for submission, it needs OKLink support or someone with more context on their API to take another pass.
 
 ## Alternative processors (ranked, in case we don't build on our own)
 
