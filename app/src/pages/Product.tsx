@@ -6,6 +6,28 @@ import SampleRibbon from "../components/SampleRibbon.js";
 import { allowedForUse, evaluateLicense, hex2, type Seats, type UseTier, type ShopPolicy } from "../lib/license.js";
 import { MOCK_PRODUCT } from "../lib/mock.js";
 import { fetchProduct, fetchProductMeta, fetchQuote, formatUsd0, type RealProduct } from "../lib/product.js";
+import { buyProduct, type BuyResult, type BuyStep } from "../lib/buy.js";
+import { useWallet } from "../lib/wallet.js";
+
+const STEPPER_STAGES = ["Sign", "Paid", "Key delivered", "Decrypting", "Verified ✓"];
+
+function stepperIndex(step: BuyStep | "idle" | "error"): number {
+  switch (step) {
+    case "signing-key":
+    case "signing-payment":
+      return 0;
+    case "paying":
+      return 1;
+    case "waiting-delivery":
+      return 2;
+    case "decrypting":
+      return 3;
+    case "done":
+      return 4;
+    default:
+      return -1;
+  }
+}
 
 const USE_OPTIONS: { key: UseTier; label: string; sub: string }[] = [
   { key: 0, label: "Personal", sub: "Just me" },
@@ -34,6 +56,8 @@ export default function Product({ productId }: { productId?: string }) {
   const [seats, setSeats] = useState<Seats>(0);
   const [liveQuote, setLiveQuote] = useState<{ allowed: boolean; price: bigint; outputs: number } | null>(null);
   const [quoteError, setQuoteError] = useState<string | null>(null);
+  const wallet = useWallet();
+  const [buyState, setBuyState] = useState<{ phase: BuyStep | "idle" | "error"; error?: string; result?: BuyResult }>({ phase: "idle" });
 
   // Load the real product once, if an id was given.
   useEffect(() => {
@@ -103,6 +127,32 @@ export default function Product({ productId }: { productId?: string }) {
   const outByte = isReal && liveQuote ? liveQuote.outputs : result.outByte;
   const price = isReal && liveQuote ? formatUsd0(liveQuote.price) : (MOCK_PRODUCT.basePrice * result.mult).toFixed(2);
   const basePriceLabel = isReal ? `${formatUsd0(real!.basePrice)} USD₮0` : `${MOCK_PRODUCT.basePrice.toFixed(2)} USD₮0`;
+
+  const buying = buyState.phase !== "idle" && buyState.phase !== "error" && buyState.phase !== "done";
+
+  async function handleBuy() {
+    if (!real || !liveQuote) return;
+    if (!wallet.address) {
+      await wallet.connect();
+      return;
+    }
+    setBuyState({ phase: "signing-key" });
+    try {
+      const result = await buyProduct(wallet, real.productId, inByte, liveQuote.price, (step) => setBuyState({ phase: step }));
+      setBuyState({ phase: "done", result });
+      const blob = new Blob([new Uint8Array(result.plaintext)]);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = result.filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setBuyState({ phase: "error", error: err instanceof Error ? err.message : String(err) });
+    }
+  }
 
   const pins = [
     { label: "OK", lit: allowed },
@@ -233,16 +283,63 @@ export default function Product({ productId }: { productId?: string }) {
             <button
               type="button"
               className="btn btn-primary btn-block"
-              disabled
-              title={isReal ? "The gasless EIP-3009 checkout isn't wired into this UI yet -- see scripts/test-buy.mjs for a working buy." : "ChipShopMarket is not deployed yet -- buying is disabled in this preview."}
+              disabled={!isReal || !allowed || !liveQuote || buying}
+              onClick={handleBuy}
+              title={!isReal ? "ChipShopMarket is not deployed yet -- buying is disabled in this preview." : undefined}
             >
-              {allowed ? "Buy with one signature" : "Not available under this license"}
+              {!isReal
+                ? "Not available"
+                : !wallet.address
+                  ? "Connect wallet to buy"
+                  : buying
+                    ? `${STEPPER_STAGES[Math.max(stepperIndex(buyState.phase), 0)]}…`
+                    : buyState.phase === "done"
+                      ? "Bought ✓ · buy again"
+                      : allowed
+                        ? "Buy with one signature"
+                        : "Not available under this license"}
             </button>
             <p style={{ margin: "10px 0 0", fontSize: 13, color: "var(--ink-3)", textAlign: "center" }}>
-              {isReal
-                ? "Checkout UI coming soon · no gas needed · refunded automatically if the key isn't delivered within 2 hours"
-                : "Coming in Phase 1 · no gas needed · refunded automatically if the key isn't delivered within 2 hours"}
+              no gas needed · refunded automatically if the key isn't delivered within 2 hours
             </p>
+
+            {buyState.phase !== "idle" ? (
+              <div style={{ marginTop: 16 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 4 }}>
+                  {STEPPER_STAGES.map((label, i) => {
+                    const active = i <= stepperIndex(buyState.phase);
+                    return (
+                      <span
+                        key={label}
+                        className="mono"
+                        style={{
+                          fontSize: 11,
+                          textAlign: "center",
+                          flex: 1,
+                          color: active ? "var(--solder)" : "var(--ink-3)",
+                          borderTop: `2px solid ${active ? "var(--solder)" : "var(--rule)"}`,
+                          paddingTop: 6,
+                        }}
+                      >
+                        {label}
+                      </span>
+                    );
+                  })}
+                </div>
+                {buyState.phase === "error" ? (
+                  <p style={{ margin: "10px 0 0", fontSize: 13, color: "var(--amber-text, #8A6A12)" }}>{buyState.error}</p>
+                ) : null}
+                {buyState.phase === "done" && buyState.result ? (
+                  <p style={{ margin: "10px 0 0", fontSize: 13, color: "var(--ink-2)" }}>
+                    Receipt #{buyState.result.receiptId.toString()} ·{" "}
+                    <a href={`#/verify/${buyState.result.receiptId}`}>share license proof</a> ·{" "}
+                    <a href={`https://www.oklink.com/xlayer/tx/${buyState.result.txHash}`} target="_blank" rel="noreferrer">
+                      view tx
+                    </a>
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
           </div>
 
           <div style={{ marginTop: 16, border: "1px solid var(--rule)", padding: 18, borderRadius: "var(--radius)" }}>

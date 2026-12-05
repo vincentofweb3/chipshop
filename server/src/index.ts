@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { cors } from "hono/cors";
 import { loadEnv } from "./lib/env.js";
 
 loadEnv();
@@ -56,6 +57,14 @@ if (deliveryConfigured) {
 }
 
 const app = new Hono();
+
+// The frontend (Vercel/Cloudflare, or DeWEB) is served from a different
+// origin than this API, and the buy flow runs entirely from the browser
+// (sign -> relay -> poll -> decrypt), so every route here must be
+// fetchable cross-origin. Nothing here is cookie/session-authenticated --
+// requests are authorized by on-chain signatures, not origin -- so a
+// permissive origin is safe.
+app.use("*", cors({ origin: "*", allowMethods: ["GET", "POST", "OPTIONS"] }));
 
 app.route("/", healthRoute(db, { running: deliveryWorkerRunning, configured: deliveryConfigured }));
 app.route("/", sponsorRoute(db));

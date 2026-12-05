@@ -33,6 +33,7 @@ export interface WalletState {
   connect: () => Promise<void>;
   switchToXLayer: () => Promise<void>;
   signMessage: (message: string) => Promise<string>;
+  signTypedData: (data: unknown) => Promise<string>;
 }
 
 function toHexUtf8(message: string): string {
@@ -119,5 +120,15 @@ export function useWallet(): WalletState {
     [provider, address],
   );
 
-  return { address, chainId, connecting, error, hasProvider: !!provider, connect, switchToXLayer, signMessage };
+  const signTypedData = useCallback(
+    async (data: unknown): Promise<string> => {
+      if (!provider) throw new Error("No wallet found.");
+      if (!address) throw new Error("Connect a wallet first.");
+      const sig = await provider.request({ method: "eth_signTypedData_v4", params: [address, JSON.stringify(data)] });
+      return sig as string;
+    },
+    [provider, address],
+  );
+
+  return { address, chainId, connecting, error, hasProvider: !!provider, connect, switchToXLayer, signMessage, signTypedData };
 }
