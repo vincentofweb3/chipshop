@@ -30,7 +30,10 @@ function renderRoute(path: string) {
     const params = matchRoute("/s/:shopId", path)!;
     return <ComingSoon title={`Storefront · shop ${params.shopId}`} note="The chip-datasheet storefront (part number, pinout, policy LEDs) is on the build list." />;
   }
-  if (matchRoute("/p/:productId", path)) return <Product />;
+  if (matchRoute("/p/:productId", path)) {
+    const params = matchRoute("/p/:productId", path)!;
+    return <Product productId={params.productId} />;
+  }
   if (matchRoute("/library", path)) return <ComingSoon title="Library" note="Your receipts, rights and re-downloads will live here once purchases are possible." />;
   if (matchRoute("/verify/:receiptId", path)) {
     const params = matchRoute("/verify/:receiptId", path)!;
