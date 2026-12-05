@@ -24,8 +24,8 @@ export interface Deployments {
       tx: string | null;
       provisional: boolean;
     };
-    templateT1: { id: number | null; gateCount: number | null; netlistSha256: string | null; tx: string | null };
-    hq: { id: number | null; container: string | null; dewebName: string | null; gatewayUrl: string | null; tx: string | null };
+    templateT1: { id: string | null; gateCount: number | null; netlistSha256: string | null; tx: unknown };
+    hq: { id: string | null; container: string | null; dewebName: string | null; gatewayUrl: string | null; tx: unknown };
     market: { address: string | null; deployBlock: number | null; verifiedOnOklink: boolean; tx: string | null };
     treasury: string | null;
     deliveryX25519Pub: string | null;
