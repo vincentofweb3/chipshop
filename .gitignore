@@ -11,3 +11,4 @@ broadcast/*/31337/
 server/data/*.sqlite*
 coverage/
 *.tsbuildinfo
+.vercel

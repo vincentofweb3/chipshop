@@ -231,3 +231,19 @@ With the Buy button, x402 settle path, MCP server and sponsored-mint flow all fr
 - **~60-100s delivery latency (real, after real funds were already in escrow):** the x402 settle call's first attempt returned a 500 after its 60s wait timed out, even though the purchase had actually succeeded. Root cause: `getProductListing`/`getSealedKeyForService` re-scanned `ProductListed` from the deploy block (tens of thousands of blocks) on every single lookup, with zero caching — measured directly, a cold call took 98002ms, a cache hit takes 0ms. Fixed in commit 69d25bc (`product_listing_cache` SQLite table; `ProductListed` is immutable once emitted, so this cache is permanent and safe). Receipt #3 itself still shows the pre-fix ~66s latency in its record below, since the fix landed right after; every purchase since (and this test is proof of concept, not production traffic yet) should now be fast.
 
 Live balances after all three tests (read 2026-12-05, recorded in `deployments/xlayer.json`): relayer 0.01 → 0.00867 OKB (-0.00133, matching the pre-estimate almost exactly), delivery 0.002 → 0.00199 OKB, agent 14.53 → 11.53 USD₮0 (-3.00, exactly $0.50 + $2.50), deployer 0.5 → 3.5 USD₮0 (deployer is both treasury and the shop/template owner, so all three delivery payout cuts land in the same wallet).
+
+**Receipt #4** (same session): one more real gasless buy, commercial license, 1.50 USD₮0, reusing the agent wallet. Buy tx `0xe9344a3f08e1d021a67a0ed554a660e69b3e68cde240db2645be5b0776312a10`, deliver tx `0xc325ea81486929afcd4f3d585f3b15f27e96e7c73154f078b4974c529b26036f` — delivered fast this time, confirming the product-listing cache fix holds up outside the isolated test.
+
+## 2026-12-05 — App deployed to Vercel (production)
+
+Live at **https://chipshop-alpha.vercel.app**. Vercel's CLI defaults to a plain `npm install` scoped to whatever directory you run it from, which breaks immediately in a pnpm workspace (`@chipshop/crypto: workspace:*` means nothing to npm, and running from `app/` loses the monorepo root's lockfile entirely). Fixed with a root-level `vercel.json`:
+```json
+{
+  "installCommand": "pnpm install --frozen-lockfile --filter app...",
+  "buildCommand": "pnpm --filter app build",
+  "outputDirectory": "app/dist"
+}
+```
+The `--filter app...` matters beyond just "use pnpm correctly": a plain `pnpm install --frozen-lockfile` at the repo root pulls in every workspace package's dependencies, including `server`'s `better-sqlite3` -- which failed to compile on Vercel's build image (Node 26.13.1's V8 removed `PropertyCallbackInfo::This()`, which `better-sqlite3`'s native bindings still call). The frontend has no dependency on `server` or `better-sqlite3` at all, so scoping the install to `app`'s own dependency tree (`app...` = app plus everything it depends on) sidesteps the incompatibility entirely rather than working around it.
+
+Confirmed publicly reachable (not gated behind Vercel's account-auth deployment protection, despite that showing up as a configured option) via a cold `curl`, and that the real built JS bundle serves correctly. Buying and listing still only work against a local server for now -- hosting the server (`docs/DEPLOY.md`) is the next step before those work for real visitors.

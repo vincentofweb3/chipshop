@@ -1,0 +1,5 @@
+{
+  "installCommand": "pnpm install --frozen-lockfile --filter app...",
+  "buildCommand": "pnpm --filter app build",
+  "outputDirectory": "app/dist"
+}

@@ -123,6 +123,18 @@
       "deliverTx": "0x5210893150c48094a298982a9e41173e8f93816fb57a1ff23d7bada8c8aca1ea",
       "deliveredBy": "automatic delivery worker",
       "note": "The real x402/MCP agent purchase on mainnet (AI-training license, use=2). Driven end to end through the MCP server's `buy` tool over streamable HTTP (tools/call), which ran the real x402 GET-402-then-X-PAYMENT-settle round trip against this app's own /x402/products/1 endpoint. The first call's HTTP response timed out client-side at 60s (delivery took ~66s on a cold product-listing cache -- see the 69d25bc commit that fixed this) even though the purchase and delivery both succeeded on chain; confirmed directly against receipts(3) and the Delivered log."
+    },
+    {
+      "receiptId": "4",
+      "productId": "1",
+      "buyer": "0x8Cf278501156ED97d05c16B71148f1d4430B0c8b",
+      "userInputs": 1,
+      "paid": "1500000",
+      "status": "delivered",
+      "buyTx": "0xe9344a3f08e1d021a67a0ed554a660e69b3e68cde240db2645be5b0776312a10",
+      "deliverTx": "0xc325ea81486929afcd4f3d585f3b15f27e96e7c73154f078b4974c529b26036f",
+      "deliveredBy": "automatic delivery worker",
+      "note": "Commercial license. Delivered fast -- confirms the product-listing cache fix (69d25bc) actually works in practice, not just in the isolated zero-cost test."
     }
   ],
   "decisions": { "paymentPath": "eip3009-receive", "storagePath": "deweb-fallback", "refOnlyNetlistAccepted": true },
