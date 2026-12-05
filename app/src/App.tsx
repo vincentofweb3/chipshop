@@ -5,6 +5,7 @@ import Product from "./pages/Product.js";
 import Sell from "./pages/Sell.js";
 import Storefront from "./pages/Storefront.js";
 import Dashboard from "./pages/Dashboard.js";
+import Explore from "./pages/Explore.js";
 import Verify from "./pages/Verify.js";
 import VerifyLookup from "./pages/VerifyLookup.js";
 import ComingSoon from "./pages/ComingSoon.js";
@@ -27,7 +28,7 @@ export default function App() {
 
 function renderRoute(path: string) {
   if (matchRoute("/", path)) return <Landing />;
-  if (matchRoute("/explore", path)) return <ComingSoon title="Explore" note="The product grid is on the build list -- browse products from the Product page link for now." />;
+  if (matchRoute("/explore", path)) return <Explore />;
   if (matchRoute("/s/:shopId", path)) {
     const params = matchRoute("/s/:shopId", path)!;
     return <Storefront shopId={params.shopId} />;
