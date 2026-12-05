@@ -11,6 +11,7 @@ import { getContractEvents } from "viem/actions";
 import { chipShopMarketAbi } from "../abi/market.js";
 import { getDeliveryWalletClient, parseAddress, publicClient } from "../lib/chain.js";
 import { loadDeployments } from "../lib/deployments.js";
+import { getProductListing } from "../lib/purchaseFlow.js";
 import type { MarketClient, PurchasedEvent } from "./types.js";
 
 // CLAUDE.md §6 says to page in 10k-block windows, but rpc.xlayer.tech itself
@@ -81,25 +82,12 @@ export function createLiveMarketClient(): MarketClient {
     async getSealedKeyForService(productId) {
       // "The sealed key lives only in the event" (CLAUDE.md §4) -- so we
       // have to find the ProductListed log, not read it from storage.
+      // getProductListing caches this permanently (the log is immutable)
+      // -- without that, this scan from the deploy block alone was adding
+      // about a minute to every single delivery (see docs/ADDRESSES.md).
       const deployBlock = BigInt(deployments.chipshop.market.deployBlock ?? 0);
-      const latestBlock = await publicClient.getBlockNumber();
-      for (let start = deployBlock; start <= latestBlock; start += LOG_WINDOW) {
-        const end = start + LOG_WINDOW - 1n > latestBlock ? latestBlock : start + LOG_WINDOW - 1n;
-        const logs = await getContractEvents(publicClient, {
-          address: marketAddress,
-          abi: chipShopMarketAbi,
-          eventName: "ProductListed",
-          fromBlock: start,
-          toBlock: end,
-          args: { productId: BigInt(productId) },
-        });
-        if (logs.length > 0) {
-          const sealed = logs[logs.length - 1]!.args.sealedKeyForService;
-          if (!sealed) throw new Error(`ProductListed log for ${productId} missing sealedKeyForService`);
-          return hexToBytes(sealed);
-        }
-      }
-      throw new Error(`no ProductListed log found for productId ${productId}`);
+      const listing = await getProductListing(marketAddress, BigInt(productId), deployBlock);
+      return hexToBytes(listing.sealedKeyForService);
     },
 
     async deliver(receiptId, sealedKey) {

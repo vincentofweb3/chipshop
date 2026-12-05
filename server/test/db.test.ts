@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  cacheProductListing,
   checkAndIncrementRateLimit,
   claimReceiptForDelivery,
   claimSponsorSalt,
+  getCachedProductListing,
   getDeliveryStatus,
   getLastProcessedBlock,
   getProduct,
@@ -145,5 +147,37 @@ describe("sponsor salt replay protection", () => {
     // Different salt, or different owner, is independent.
     expect(claimSponsorSalt(db, "0xAAA", "0xsalt2")).toBe(true);
     expect(claimSponsorSalt(db, "0xBBB", "0xsalt1")).toBe(true);
+  });
+});
+
+describe("product listing cache", () => {
+  it("is empty before the first write, then round-trips", () => {
+    const db = freshDb();
+    expect(getCachedProductListing(db, "1")).toBeUndefined();
+    cacheProductListing(db, "1", {
+      cipherRef: "deweb:0xcontainer/files/abc.bin",
+      sealedKeyForService: "0xdeadbeef",
+      meta: "my product",
+      foundAtBlock: 77633956n,
+    });
+    expect(getCachedProductListing(db, "1")).toEqual({
+      cipherRef: "deweb:0xcontainer/files/abc.bin",
+      sealedKeyForService: "0xdeadbeef",
+      meta: "my product",
+      foundAtBlock: 77633956n,
+    });
+  });
+
+  it("never overwrites a cached entry -- ProductListed is immutable, so the first find wins", () => {
+    const db = freshDb();
+    cacheProductListing(db, "1", { cipherRef: "a", sealedKeyForService: "b", meta: "c", foundAtBlock: 1n });
+    cacheProductListing(db, "1", { cipherRef: "x", sealedKeyForService: "y", meta: "z", foundAtBlock: 2n });
+    expect(getCachedProductListing(db, "1")?.cipherRef).toBe("a");
+  });
+
+  it("is independent per productId", () => {
+    const db = freshDb();
+    cacheProductListing(db, "1", { cipherRef: "a", sealedKeyForService: "b", meta: "c", foundAtBlock: 1n });
+    expect(getCachedProductListing(db, "2")).toBeUndefined();
   });
 });

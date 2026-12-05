@@ -215,3 +215,33 @@ export function claimSponsorSalt(db: DB, owner: string, salt: string): boolean {
     .run(owner.toLowerCase(), salt.toLowerCase(), Date.now());
   return result.changes === 1;
 }
+
+// --- product listing cache (ProductListed is immutable once emitted) ------
+
+export interface ProductListingCacheRow {
+  cipherRef: string;
+  sealedKeyForService: string;
+  meta: string;
+  foundAtBlock: bigint;
+}
+
+export function getCachedProductListing(db: DB, productId: string): ProductListingCacheRow | undefined {
+  const row = db.prepare("SELECT * FROM product_listing_cache WHERE product_id = ?").get(productId) as
+    | Record<string, unknown>
+    | undefined;
+  if (!row) return undefined;
+  return {
+    cipherRef: row.cipher_ref as string,
+    sealedKeyForService: row.sealed_key_for_service as string,
+    meta: row.meta as string,
+    foundAtBlock: BigInt(row.found_at_block as string),
+  };
+}
+
+export function cacheProductListing(db: DB, productId: string, listing: ProductListingCacheRow): void {
+  db.prepare(
+    `INSERT INTO product_listing_cache (product_id, cipher_ref, sealed_key_for_service, meta, found_at_block)
+     VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(product_id) DO NOTHING`,
+  ).run(productId, listing.cipherRef, listing.sealedKeyForService, listing.meta, listing.foundAtBlock.toString());
+}

@@ -80,4 +80,17 @@ CREATE TABLE IF NOT EXISTS sponsor_salts (
   used_at INTEGER NOT NULL,
   PRIMARY KEY (owner, salt)
 );
+
+-- ProductListed is immutable once emitted, so this cache never goes stale --
+-- it exists purely to stop the delivery worker and the x402 settle path
+-- from re-scanning ProductListed logs from the deploy block on every single
+-- purchase (that scan alone, at ~90k blocks / 100-per-page, was adding a
+-- full minute to delivery -- see docs/ADDRESSES.md).
+CREATE TABLE IF NOT EXISTS product_listing_cache (
+  product_id TEXT PRIMARY KEY,
+  cipher_ref TEXT NOT NULL,
+  sealed_key_for_service TEXT NOT NULL,
+  meta TEXT NOT NULL,
+  found_at_block INTEGER NOT NULL
+);
 `;

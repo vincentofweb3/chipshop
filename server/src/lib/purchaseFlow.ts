@@ -10,6 +10,16 @@ import { decodeEventLog, type Address, type Hex } from "viem";
 import { chipShopMarketAbi } from "../abi/market.js";
 import { computeBuyNonce } from "./buyNonce.js";
 import { getRelayerWalletClient, publicClient } from "./chain.js";
+import { cacheProductListing, getCachedProductListing, openDb, type DB } from "../db/index.js";
+
+// Lazily opened so this module works whether it's reached through the main
+// server process (which already has a `db` from index.ts) or standalone,
+// e.g. the MCP stdio entrypoint, which never constructs one of its own.
+let dbSingleton: DB | undefined;
+function sharedDb(): DB {
+  dbSingleton ??= openDb();
+  return dbSingleton;
+}
 
 const LOG_WINDOW = 100n;
 
@@ -69,7 +79,7 @@ export async function waitForDelivery(
   market: Address,
   receiptId: bigint,
   fromBlock: bigint,
-  timeoutMs = 60_000,
+  timeoutMs = 120_000,
 ): Promise<{ sealedKey: Hex }> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -105,12 +115,23 @@ export async function waitForDelivery(
   throw new Error(`receipt ${receiptId} was not delivered within ${timeoutMs}ms`);
 }
 
-/** Scans ProductListed for a given productId -- the sealed key and cipherRef only ever live in this log. */
+/**
+ * Scans ProductListed for a given productId -- the sealed key and cipherRef
+ * only ever live in this log, never in contract storage. ProductListed is
+ * immutable once emitted, so a hit is cached in SQLite permanently; without
+ * this, every single delivery and every x402 settle call re-scanned from
+ * deployBlock (tens of thousands of blocks, ~900 paged RPC calls), which
+ * alone cost about a minute of extra delivery latency -- see
+ * docs/ADDRESSES.md for the real measurement.
+ */
 export async function getProductListing(
   market: Address,
   productId: bigint,
   deployBlock: bigint,
 ): Promise<{ cipherRef: string; sealedKeyForService: Hex; meta: string }> {
+  const cached = getCachedProductListing(sharedDb(), productId.toString());
+  if (cached) return { cipherRef: cached.cipherRef, sealedKeyForService: cached.sealedKeyForService as Hex, meta: cached.meta };
+
   const latest = await publicClient.getBlockNumber();
   for (let start = deployBlock; start <= latest; start += LOG_WINDOW) {
     const end = start + LOG_WINDOW - 1n > latest ? latest : start + LOG_WINDOW - 1n;
@@ -123,9 +144,12 @@ export async function getProductListing(
       args: { productId },
     });
     if (logs.length > 0) {
-      const last = logs[logs.length - 1]!.args;
+      const log = logs[logs.length - 1]!;
+      const last = log.args;
       if (!last.cipherRef || !last.sealedKeyForService) throw new Error(`ProductListed log for ${productId} missing fields`);
-      return { cipherRef: last.cipherRef, sealedKeyForService: last.sealedKeyForService, meta: last.meta ?? "" };
+      const listing = { cipherRef: last.cipherRef, sealedKeyForService: last.sealedKeyForService, meta: last.meta ?? "" };
+      cacheProductListing(sharedDb(), productId.toString(), { ...listing, foundAtBlock: log.blockNumber });
+      return listing;
     }
   }
   throw new Error(`no ProductListed log found for productId ${productId}`);
