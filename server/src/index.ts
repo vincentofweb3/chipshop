@@ -12,6 +12,7 @@ import { blobRoute } from "./routes/blob.js";
 import { relayBuyRoute } from "./routes/relayBuy.js";
 import { x402Route } from "./routes/x402.js";
 import { wellKnownRoute } from "./routes/wellKnown.js";
+import { mcpHttpRoute } from "../mcp/http.js";
 import { startDeliveryWorker } from "./delivery/worker.js";
 import { createLiveMarketClient } from "./delivery/liveMarketClient.js";
 import { loadDeployments } from "./lib/deployments.js";
@@ -76,6 +77,7 @@ app.route("/", blobRoute());
 app.route("/", relayBuyRoute());
 app.route("/", x402Route(baseUrl));
 app.route("/", wellKnownRoute(baseUrl));
+app.route("/", mcpHttpRoute());
 
 app.onError((err, c) => {
   const httpStatus = (err as { httpStatus?: number }).httpStatus;

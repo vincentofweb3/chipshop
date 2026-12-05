@@ -3,14 +3,13 @@
 // from DELIVERY_X25519_SK when set. `null` fields render as "pending
 // deploy" per CLAUDE.md §0.9, never a placeholder.
 //
-// The TAP-15 MCP tool list here is a forward-declared plan, not a shipped
-// MCP server -- that's out of this task's scope (not in the endpoint table
-// given to workstream B for Phase 1); it's included so the manifest shape
-// is right when the real server/mcp lands in Phase 2.
+// The TAP-15 MCP tool list reflects the real server/mcp (stdio + this
+// manifest's `mcp` endpoint, mounted at /mcp) -- its digest is a real
+// sha256 of the tool list below, not a placeholder.
 
 import { Hono } from "hono";
 import { x25519PublicKeyFrom } from "@chipshop/crypto";
-import { bytesToHex, hexToBytes, type Hex } from "viem";
+import { bytesToHex, hexToBytes, sha256, toBytes, type Hex } from "viem";
 import { loadDeployments, renderAddress } from "../lib/deployments.js";
 
 // CLAUDE.md §4: the market's immutable price multiplier table. This is our
@@ -27,6 +26,17 @@ export function deliveryPubkeyHex(): string | null {
   }
   const deployments = loadDeployments();
   return deployments.chipshop.deliveryX25519Pub;
+}
+
+const TAP15_TOOLS = [
+  { name: "search_products", description: "Search ChipShop listings", args: ["query"] },
+  { name: "get_product", description: "Fetch a single product by id", args: ["id"] },
+  { name: "quote", description: "Live-quote a license for a product", args: ["productId", "use", "seats"] },
+  { name: "buy", description: "Run the x402 purchase flow and return a decrypted file", args: ["productId", "use", "seats"] },
+] as const;
+
+function tap15Tools() {
+  return { digest: sha256(toBytes(JSON.stringify(TAP15_TOOLS))), tools: TAP15_TOOLS };
 }
 
 export function buildTapeApiManifest(baseUrl: string) {
@@ -53,19 +63,12 @@ export function buildTapeApiManifest(baseUrl: string) {
       product: `${baseUrl}/x402/products/:id`,
       relayBuy: `${baseUrl}/api/relay/buy`,
       health: `${baseUrl}/api/health`,
+      mcp: `${baseUrl}/mcp`,
     },
     delivery: {
       x25519Pubkey: pubkey ?? "pending deploy",
     },
-    tap15Tools: {
-      digest: "pending" as const, // TODO: real digest once server/mcp ships (Phase 2, not in this task's scope)
-      tools: [
-        { name: "search_products", description: "Search ChipShop listings", args: ["query"] },
-        { name: "get_product", description: "Fetch a single product by id", args: ["id"] },
-        { name: "quote", description: "Live-quote a license for a product", args: ["productId", "use", "seats"] },
-        { name: "buy", description: "Run the x402 purchase flow and return a decrypted file", args: ["productId", "use", "seats"] },
-      ],
-    },
+    tap15Tools: tap15Tools(),
     tap17PriceTable: {
       multiplier: MULT_TABLE,
       note: "price = basePrice * multiplier[(quoteOutput >> 1) & 7]; basePrice is per-product and set by the seller.",

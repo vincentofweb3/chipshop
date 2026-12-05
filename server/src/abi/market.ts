@@ -21,6 +21,7 @@ export const chipShopMarketAbi = parseAbi([
   "function products(uint256 productId) view returns (uint256 shopId, uint96 basePrice, bytes32 plainSha256, bytes32 cipherSha256, bool active, uint32 sales)",
   "function shops(uint256 shopId) view returns (bool registered, uint8 policy)",
   "function stats() view returns (uint256 shopCount, uint256 productCount, uint256 receiptCount, uint256 volume)",
+  "function nextProductId() view returns (uint256)",
   "function deliverer() view returns (address)",
   "function owner() view returns (address)",
   "event ShopRegistered(uint256 indexed shopId, address indexed owner, uint8 policy, string meta)",
