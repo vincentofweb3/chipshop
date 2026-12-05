@@ -32,6 +32,12 @@ export interface WalletState {
   hasProvider: boolean;
   connect: () => Promise<void>;
   switchToXLayer: () => Promise<void>;
+  signMessage: (message: string) => Promise<string>;
+}
+
+function toHexUtf8(message: string): string {
+  const bytes = new TextEncoder().encode(message);
+  return `0x${Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("")}`;
 }
 
 export function useWallet(): WalletState {
@@ -103,5 +109,15 @@ export function useWallet(): WalletState {
     }
   }, [provider]);
 
-  return { address, chainId, connecting, error, hasProvider: !!provider, connect, switchToXLayer };
+  const signMessage = useCallback(
+    async (message: string): Promise<string> => {
+      if (!provider) throw new Error("No wallet found.");
+      if (!address) throw new Error("Connect a wallet first.");
+      const sig = await provider.request({ method: "personal_sign", params: [toHexUtf8(message), address] });
+      return sig as string;
+    },
+    [provider, address],
+  );
+
+  return { address, chainId, connecting, error, hasProvider: !!provider, connect, switchToXLayer, signMessage };
 }

@@ -8,6 +8,7 @@ import Dashboard from "./pages/Dashboard.js";
 import Explore from "./pages/Explore.js";
 import Verify from "./pages/Verify.js";
 import VerifyLookup from "./pages/VerifyLookup.js";
+import Library from "./pages/Library.js";
 import ComingSoon from "./pages/ComingSoon.js";
 import { matchRoute, useHashPath } from "./lib/router.js";
 
@@ -37,7 +38,7 @@ function renderRoute(path: string) {
     const params = matchRoute("/p/:productId", path)!;
     return <Product productId={params.productId} />;
   }
-  if (matchRoute("/library", path)) return <ComingSoon title="Library" note="Your receipts, rights and re-downloads will live here once purchases are possible." />;
+  if (matchRoute("/library", path)) return <Library />;
   if (matchRoute("/verify/:receiptId", path)) {
     const params = matchRoute("/verify/:receiptId", path)!;
     return <Verify receiptId={params.receiptId} />;
