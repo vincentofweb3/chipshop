@@ -10,6 +10,7 @@ import { parseAbi } from "viem";
 
 export const chipShopMarketAbi = parseAbi([
   "function registerShop(uint256 shopId, string meta)",
+  "function registerShopFor(uint256 shopId, address owner_, string meta, uint256 deadline, bytes sig)",
   "function listProduct(uint256 shopId, uint96 basePrice, bytes32 plainSha256, bytes32 cipherSha256, string cipherRef, bytes sealedKeyForService, string meta) returns (uint256 productId)",
   "function setActive(uint256 productId, bool active)",
   "function quote(uint256 productId, uint8 userInputs) view returns (bool allowed, uint256 price, uint8 outputs)",

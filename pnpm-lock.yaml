@@ -91,6 +91,9 @@ importers:
 
   server:
     dependencies:
+      '@chipshop/circuits':
+        specifier: workspace:*
+        version: link:../circuits
       '@chipshop/crypto':
         specifier: workspace:*
         version: link:../packages/crypto
