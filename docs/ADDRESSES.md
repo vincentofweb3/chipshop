@@ -247,3 +247,13 @@ Live at **https://chipshop-alpha.vercel.app**. Vercel's CLI defaults to a plain 
 The `--filter app...` matters beyond just "use pnpm correctly": a plain `pnpm install --frozen-lockfile` at the repo root pulls in every workspace package's dependencies, including `server`'s `better-sqlite3` -- which failed to compile on Vercel's build image (Node 26.13.1's V8 removed `PropertyCallbackInfo::This()`, which `better-sqlite3`'s native bindings still call). The frontend has no dependency on `server` or `better-sqlite3` at all, so scoping the install to `app`'s own dependency tree (`app...` = app plus everything it depends on) sidesteps the incompatibility entirely rather than working around it.
 
 Confirmed publicly reachable (not gated behind Vercel's account-auth deployment protection, despite that showing up as a configured option) via a cold `curl`, and that the real built JS bundle serves correctly. Buying and listing still only work against a local server for now -- hosting the server (`docs/DEPLOY.md`) is the next step before those work for real visitors.
+
+## 2026-12-05 — Final pre-launch re-verification: the real shipped code, not scripts
+
+Every earlier real test this session exercised the *logic* (viem calls matching what the app does) via one-off scripts, not the actual `app/src/lib/buy.ts` / `addProduct.ts` files that ship to the browser. Before sending the app to real testers, re-ran both through their real, imported functions -- a Node script constructed a minimal wallet stand-in (`{address, signMessage, signTypedData}` / `{address, sendTransaction}`) backed by real local signing, so the only thing different from a real browser is which object implements those three methods.
+
+**Buy, for real, through `buy.ts`:** receipt #5, product #1, personal license, 0.50 USD₮0. Buy tx `0xb73bca5ecb4f366ed2ebb9a2512c422b56d7fcc1917f23a81f2f0cc8a81984cf`, auto-delivered, then decrypted via the real `library.ts` `decryptReceipt` -- 816 bytes, byte-for-byte match. The only slow part was the decrypt step's chain scans, because this Node script has no `localStorage` (the real optimization target of that caching was always the browser, which does) -- not a real-world concern, just a test-harness artifact.
+
+**Sell, for real, through `addProduct.ts`:** product #2, shop #37, 0.25 USD₮0 base price, `scripts/sample-products/vincent-studio-readme.md`. Full pipeline -- encrypt in-process, upload to DeWEB (real tx), seal the key to the delivery service's pubkey, `listProduct` (real tx `0x8fd044011a5aa4106b8bbb162a8c771ada428b54bd19025557b1f4a655a9c04e`) -- all succeeded on the first run.
+
+Both flows are now confirmed correct using the exact code that ships, not a reimplementation of it.

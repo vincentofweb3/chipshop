@@ -85,6 +85,14 @@
       "cipherRef": "deweb:0x4b7389abE3C5119614901eBF321bEB7F53C20663/files/a68bc06c41b94c60f10a8af7ac1c958a1c3e72fd112a78c3f3126ba265f672f3.bin",
       "listProductTx": "0x697210928cd32d52d842f52823ab97326e576c60a0db43f8e9a2dc35a6fb3742",
       "note": "GATE 1: fully purchased and delivered for real, see exampleReceipts[0]"
+    },
+    {
+      "productId": "2",
+      "shopId": "37",
+      "basePrice": "250000",
+      "file": "scripts/sample-products/vincent-studio-readme.md",
+      "listProductTx": "0x8fd044011a5aa4106b8bbb162a8c771ada428b54bd19025557b1f4a655a9c04e",
+      "note": "Listed through the real, shipped app/src/lib/addProduct.ts (encrypt -> upload -> seal -> listProduct), not a script reimplementation -- a direct re-verification of the seller-side flow before sending the app to real testers."
     }
   ],
   "exampleReceipts": [
@@ -135,6 +143,17 @@
       "deliverTx": "0xc325ea81486929afcd4f3d585f3b15f27e96e7c73154f078b4974c529b26036f",
       "deliveredBy": "automatic delivery worker",
       "note": "Commercial license. Delivered fast -- confirms the product-listing cache fix (69d25bc) actually works in practice, not just in the isolated zero-cost test."
+    },
+    {
+      "receiptId": "5",
+      "productId": "1",
+      "buyer": "0x8Cf278501156ED97d05c16B71148f1d4430B0c8b",
+      "userInputs": 0,
+      "paid": "500000",
+      "status": "delivered",
+      "buyTx": "0xb73bca5ecb4f366ed2ebb9a2512c422b56d7fcc1917f23a81f2f0cc8a81984cf",
+      "deliveredBy": "automatic delivery worker",
+      "note": "Driven end to end through the real, shipped app/src/lib/buy.ts (not a script reimplementation) -- a Node stand-in wallet backed the exact signMessage/signTypedData calls a browser wallet would make. Decrypted byte-for-byte (816 bytes) via the real app/src/lib/library.ts decryptReceipt. Last re-verification pass before sending the app to real testers."
     }
   ],
   "decisions": { "paymentPath": "eip3009-receive", "storagePath": "deweb-fallback", "refOnlyNetlistAccepted": true },
