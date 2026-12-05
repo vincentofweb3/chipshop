@@ -27,6 +27,7 @@ export default function Header() {
           <a href="#/sell">Sell</a>
           <a href="#/agents">For AI agents</a>
           <a href="#/verify">Verify a license</a>
+          {wallet.address ? <a href="#/dashboard">Dashboard</a> : null}
         </div>
         {wallet.address ? (
           <button
