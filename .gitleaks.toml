@@ -1,0 +1,15 @@
+# ChipShop gitleaks config. Extends the default ruleset and allowlists
+# `reference/` -- read-only third-party TapeOut spec snapshots (CLAUDE.md
+# §0.6), which legitimately contain synthetic test-vector key material
+# (e.g. reference/TAPs/assets/tap-14/handshake.json's incrementing
+# a1a2a3a4... example secrets) for protocol conformance testing. Verified
+# by reading the actual flagged files: every one is clearly labeled as
+# spec test-vector data, unrelated to any real wallet or live system.
+
+[extend]
+useDefault = true
+
+[allowlist]
+paths = [
+  '''reference/.*''',
+]
