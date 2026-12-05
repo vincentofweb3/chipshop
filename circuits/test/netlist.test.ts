@@ -61,7 +61,7 @@ describe("TAP-02 netlist — valid vectors", () => {
           state = newState;
         }
       } else {
-        throw new Error(`vector ${v.name} has neither truthTable nor beats`);
+        throw new Error(`vector ${(v as { name: string }).name} has neither truthTable nor beats`);
       }
     });
   }
