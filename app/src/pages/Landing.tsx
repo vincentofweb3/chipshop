@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import Pinout from "../components/Pinout.js";
 import { getLatestBlockNumber } from "../lib/chain.js";
+import { fetchLandingStats, formatUsd0, type LandingStats } from "../lib/landing.js";
+import { DEPLOYMENTS, oklinkTxUrl } from "../lib/deployments.js";
 
 const STEPS = [
   {
@@ -23,10 +25,24 @@ const STEPS = [
 const TRUST_ROWS = [
   { piece: "License terms and price", where: "TapeOut circuit · X Layer", trust: "Immutable, anyone can evaluate" },
   { piece: "Payment and escrow", where: "ChipShopMarket · X Layer", trust: "Auto-refund if not delivered in 2h" },
-  { piece: "Encrypted files", where: "TapeRelay", trust: "SHA-256 checked on every read" },
+  { piece: "Encrypted files", where: "DeWEB SiteRegistry · X Layer", trust: "SHA-256 checked on every read" },
   { piece: "Key delivery", where: "ChipShop delivery service", trust: "Seller-delegated; delivery recorded on-chain" },
-  { piece: "This website", where: "DeWEB · tape:// on X Layer", trust: "Every byte hash-verified" },
+  { piece: "This website", where: "Vercel, mirrored to DeWEB · tape:// on X Layer", trust: "Every byte hash-verified on the DeWEB copy" },
 ];
+
+function useLandingStats() {
+  const [stats, setStats] = useState<LandingStats | null | undefined>(undefined);
+  useEffect(() => {
+    let cancelled = false;
+    fetchLandingStats()
+      .then((s) => !cancelled && setStats(s))
+      .catch(() => !cancelled && setStats(null));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return stats;
+}
 
 function useLiveBlock() {
   const [block, setBlock] = useState<bigint | null>(null);
@@ -44,6 +60,7 @@ function useLiveBlock() {
 
 export default function Landing() {
   const block = useLiveBlock();
+  const stats = useLandingStats();
 
   return (
     <main>
@@ -107,14 +124,52 @@ export default function Landing() {
 
       <section aria-label="Live from X Layer" style={{ borderTop: "1px solid var(--rule)", borderBottom: "1px solid var(--rule)", background: "var(--paper-sunk)" }}>
         <div className="container" style={{ padding: "20px 0", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 16 }}>
-          <StatCell value="—" label="shop chips minted" />
-          <StatCell value="—" label="files sold" />
-          <StatCell value="—" label="USD₮0 paid to creators" />
+          <StatCell value={stats ? stats.shopCount.toString() : stats === null ? "—" : "…"} label="shop chips minted" live={!!stats} />
+          <StatCell value={stats ? stats.receiptCount.toString() : stats === null ? "—" : "…"} label="licenses sold" live={!!stats} />
+          <StatCell value={stats ? `${formatUsd0(stats.volume)}` : stats === null ? "—" : "…"} label="USD₮0 paid to creators" live={!!stats} />
           <StatCell value={block !== null ? `#${block}` : "…"} label="current X Layer block (live)" live={block !== null} />
         </div>
         <div className="container" style={{ padding: "0 0 16px", fontSize: 13, color: "var(--ink-3)" }}>
-          Shop, sales and volume counters go live once ChipShopMarket is deployed (Phase 1) -- we show real zeros,
-          never invented numbers, until then.
+          Read live from{" "}
+          <a href={`${DEPLOYMENTS.explorer}/address/${DEPLOYMENTS.chipshop.market.address}`} target="_blank" rel="noreferrer" className="mono">
+            ChipShopMarket
+          </a>{" "}
+          on X Layer mainnet (chain 196) every time this page loads. Real numbers, never invented -- early, because
+          we only just launched.
+        </div>
+      </section>
+
+      <section className="container" style={{ padding: "48px 0" }}>
+        <p className="mono" style={{ margin: 0, fontSize: 13, letterSpacing: "0.08em", textTransform: "uppercase", color: "#7A5B3F" }}>
+          Real receipts, right now
+        </p>
+        <h2 style={{ margin: "10px 0 20px", fontSize: "var(--fs-section)", letterSpacing: "-0.02em" }}>
+          Not a demo. Every one of these is a real transaction on X Layer.
+        </h2>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
+          {DEPLOYMENTS.exampleReceipts.map((r) => (
+            <a
+              key={r.receiptId}
+              href={`#/verify/${r.receiptId}`}
+              className="chip-frame"
+              style={{ display: "block", padding: 16, textDecoration: "none", color: "inherit", background: "var(--paper-raised)" }}
+            >
+              <div className="mono" style={{ fontSize: 12, color: "var(--ink-3)" }}>RECEIPT #{r.receiptId}</div>
+              <div style={{ fontSize: 15, margin: "6px 0", color: "var(--solder)" }}>✓ {r.status}</div>
+              <div className="mono" style={{ fontSize: 18, fontWeight: 600 }}>{formatUsd0(BigInt(r.paid))} USD₮0</div>
+              {r.buyTx ? (
+                <div
+                  className="mono"
+                  style={{ fontSize: 12, color: "var(--copper)", marginTop: 8 }}
+                  onClick={(e) => e.preventDefault()}
+                >
+                  <a href={oklinkTxUrl(r.buyTx)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
+                    view tx ↗
+                  </a>
+                </div>
+              ) : null}
+            </a>
+          ))}
         </div>
       </section>
 

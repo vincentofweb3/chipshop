@@ -12,3 +12,4 @@ server/data/*.sqlite*
 coverage/
 *.tsbuildinfo
 .vercel
+.scratch/

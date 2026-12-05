@@ -31,6 +31,8 @@ export interface Deployments {
     deliveryX25519Pub: string | null;
   };
   exampleShops: unknown[];
+  exampleProducts: unknown[];
+  exampleReceipts: { receiptId: string; productId: string; userInputs: number; paid: string; status: string; buyTx?: string; deliverTx?: string; note?: string }[];
   decisions: { paymentPath: string; storagePath: string | null; refOnlyNetlistAccepted: boolean };
 }
 
