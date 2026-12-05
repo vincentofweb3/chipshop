@@ -19,7 +19,10 @@ import { loadDeployments } from "./lib/deployments.js";
 const db = openDb();
 
 function baseUrl(): string {
-  return process.env.PUBLIC_BASE_URL ?? `http://localhost:${process.env.PORT ?? "8787"}`;
+  // `??` doesn't catch an empty string, and PUBLIC_BASE_URL is blank until a
+  // real host is deployed -- treat blank the same as unset.
+  const configured = process.env.PUBLIC_BASE_URL?.trim();
+  return configured || `http://localhost:${process.env.PORT ?? "8787"}`;
 }
 
 // --- delivery worker bootstrap -------------------------------------------

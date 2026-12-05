@@ -10,11 +10,10 @@
 
 import { Hono } from "hono";
 import { getAddress, isAddress, isHex, type Address, type Hex } from "viem";
-import { computeBuyNonce } from "../lib/buyNonce.js";
 import { loadDeployments } from "../lib/deployments.js";
 import { BadRequestError, NotImplementedError } from "../lib/errors.js";
-import { chipShopMarketAbi } from "../abi/market.js";
-import { getRelayerWalletClient, parseAddress, publicClient } from "../lib/chain.js";
+import { parseAddress } from "../lib/chain.js";
+import { submitBuyWithAuthorization } from "../lib/purchaseFlow.js";
 
 export interface RelayBuyRequest {
   productId: bigint;
@@ -92,33 +91,12 @@ export function relayBuyRoute() {
     }
     const marketAddress = parseAddress(marketAddressStr, "chipshop.market.address");
 
-    // Derived independently -- never trust a client-supplied nonce. This is
-    // what makes the front-run-with-a-different-productId attack revert on
-    // chain: the signature was over a specific nonce, and only this exact
-    // (productId, userInputs, buyerKey, salt) tuple reproduces it.
-    const nonce = computeBuyNonce(marketAddress, req.productId, req.userInputs, req.buyerKey, req.salt);
-
-    const wallet = getRelayerWalletClient();
-    const { request } = await publicClient.simulateContract({
-      address: marketAddress,
-      abi: chipShopMarketAbi,
-      functionName: "buyWithAuthorization",
-      args: [
-        req.productId,
-        req.userInputs,
-        req.buyerKey,
-        req.from,
-        req.value,
-        req.validAfter,
-        req.validBefore,
-        req.salt,
-        req.v,
-        req.r,
-        req.s,
-      ],
-      account: wallet.account,
-    });
-    const txHash = await wallet.writeContract(request);
+    // submitBuyWithAuthorization recomputes the nonce independently -- never
+    // trusts a client-supplied one. This is what makes the front-run-with-a-
+    // different-productId attack revert on chain: the signature was over a
+    // specific nonce, and only this exact (productId, userInputs, buyerKey,
+    // salt) tuple reproduces it.
+    const { txHash, nonce } = await submitBuyWithAuthorization({ market: marketAddress, ...req });
     return c.json({ txHash, nonce });
   });
 

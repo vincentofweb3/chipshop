@@ -1,18 +1,18 @@
 // GET /x402/products/:id (CLAUDE.md §6) -- x402 payment-required flow.
 //
-// Real: the 402 response shape and its `accepts[0].extra` block, which
-// don't depend on a live contract. Stubbed: `maxAmountRequired` needs a
-// live `quote()` call against ChipShopMarket (not deployed), and the
-// settle path (`X-PAYMENT` header present) needs the same plus
-// buyWithAuthorization submission, so both branches throw a clear
-// NotImplementedError once they reach the market address check.
+// No X-PAYMENT header: live quote() against ChipShopMarket, 402 + accepts[].
+// With an X-PAYMENT header: verifies the EIP-3009 authorization matches the
+// live quote, submits buyWithAuthorization via the relayer (the same
+// submitBuyWithAuthorization used by /api/relay/buy -- see purchaseFlow.ts),
+// waits for delivery, and returns {receiptId, txHash, cipherUrl, sealedKey}.
 
 import { Hono } from "hono";
-import { getAddress, isHex, type Hex } from "viem";
+import { getAddress, hexToSignature, isAddress, isHex, type Address, type Hex } from "viem";
 import { loadDeployments } from "../lib/deployments.js";
 import { BadRequestError, NotImplementedError } from "../lib/errors.js";
 import { chipShopMarketAbi } from "../abi/market.js";
 import { publicClient, parseAddress } from "../lib/chain.js";
+import { getProductListing, submitBuyWithAuthorization, waitForDelivery, waitForReceiptId } from "../lib/purchaseFlow.js";
 
 export interface X402Query {
   use: number; // 0-3
@@ -20,7 +20,7 @@ export interface X402Query {
   key: Hex; // buyerKey, bytes32
 }
 
-function parseX402Query(use: string | undefined, seats: string | undefined, key: string | undefined): X402Query {
+export function parseX402Query(use: string | undefined, seats: string | undefined, key: string | undefined): X402Query {
   const useNum = Number(use);
   const seatsNum = Number(seats);
   if (!Number.isInteger(useNum) || useNum < 0 || useNum > 3) throw new BadRequestError("use must be 0-3");
@@ -32,6 +32,67 @@ function parseX402Query(use: string | undefined, seats: string | undefined, key:
 /** Packs (use, seats) into the market's 5-bit `userInputs` (A=0: x402 buyers are always agents here per CLAUDE.md's AI-agent flow). */
 export function x402UserInputs(q: X402Query, isAgent = true): number {
   return (q.use & 0b11) | ((isAgent ? 1 : 0) << 2) | ((q.seats & 0b11) << 3);
+}
+
+/**
+ * The `extra.nonceRule` we advertise in the 402 body needs a `salt` that
+ * isn't part of the standard x402 "exact"/EIP-3009 authorization object, so
+ * we carry it alongside the standard fields in `authorization.salt`. Base64
+ * JSON, matching the x402 convention for the X-PAYMENT header's content.
+ */
+export interface X402PaymentPayload {
+  signature: Hex;
+  authorization: {
+    from: Address;
+    to: Address;
+    value: string;
+    validAfter: string;
+    validBefore: string;
+    nonce: Hex;
+    salt: Hex;
+  };
+}
+
+export function parseX402PaymentHeader(header: string): X402PaymentPayload {
+  let decoded: unknown;
+  try {
+    decoded = JSON.parse(Buffer.from(header, "base64").toString("utf8"));
+  } catch {
+    throw new BadRequestError("X-PAYMENT header must be base64-encoded JSON");
+  }
+  const d = decoded as Record<string, unknown>;
+  const payload = (d.payload ?? d) as Record<string, unknown>;
+  const auth = payload.authorization as Record<string, unknown> | undefined;
+  if (
+    typeof payload.signature !== "string" ||
+    !isHex(payload.signature) ||
+    !auth ||
+    typeof auth.from !== "string" ||
+    !isAddress(auth.from) ||
+    typeof auth.to !== "string" ||
+    !isAddress(auth.to) ||
+    typeof auth.value !== "string" ||
+    typeof auth.validAfter !== "string" ||
+    typeof auth.validBefore !== "string" ||
+    typeof auth.nonce !== "string" ||
+    !isHex(auth.nonce) ||
+    typeof auth.salt !== "string" ||
+    !isHex(auth.salt)
+  ) {
+    throw new BadRequestError("X-PAYMENT payload is missing or malformed (expect {payload:{signature, authorization:{from,to,value,validAfter,validBefore,nonce,salt}}})");
+  }
+  return {
+    signature: payload.signature as Hex,
+    authorization: {
+      from: getAddress(auth.from),
+      to: getAddress(auth.to),
+      value: auth.value,
+      validAfter: auth.validAfter,
+      validBefore: auth.validBefore,
+      nonce: auth.nonce as Hex,
+      salt: auth.salt as Hex,
+    },
+  };
 }
 
 export function x402Route(baseUrlFromEnv: () => string) {
@@ -91,12 +152,47 @@ export function x402Route(baseUrlFromEnv: () => string) {
     }
 
     // Settle path: verify X-PAYMENT, submit buyWithAuthorization via the
-    // relayer (same code as /api/relay/buy), wait for Delivered, then
-    // return {receiptId, txHash, cipherUrl, sealedKey}. Not implemented
-    // yet -- shares the same blocker (no deployed market to settle against
-    // in a way we've live-tested) plus needs the delivery worker to have
-    // actually run end-to-end at least once.
-    throw new NotImplementedError("x402 settle path not implemented in this skeleton yet");
+    // relayer (same submitBuyWithAuthorization as /api/relay/buy, which
+    // recomputes the nonce itself -- a forged authorization.nonce just
+    // fails on chain, it's never trusted), wait for Delivered, then return
+    // {receiptId, txHash, cipherUrl, sealedKey}.
+    const payment = parseX402PaymentHeader(paymentHeader);
+    if (payment.authorization.to.toLowerCase() !== marketAddress.toLowerCase()) {
+      throw new BadRequestError("authorization.to must be the ChipShopMarket address");
+    }
+    if (BigInt(payment.authorization.value) !== price) {
+      throw new BadRequestError(`authorization.value (${payment.authorization.value}) does not match the live quote (${price})`);
+    }
+    const { r, s, v } = hexToSignature(payment.signature);
+
+    const { txHash } = await submitBuyWithAuthorization({
+      market: marketAddress,
+      productId: BigInt(productId),
+      userInputs,
+      buyerKey: query.key,
+      from: payment.authorization.from,
+      value: BigInt(payment.authorization.value),
+      validAfter: BigInt(payment.authorization.validAfter),
+      validBefore: BigInt(payment.authorization.validBefore),
+      salt: payment.authorization.salt,
+      v: Number(v),
+      r,
+      s,
+    });
+
+    const { receiptId, blockNumber } = await waitForReceiptId(txHash);
+    const { sealedKey } = await waitForDelivery(marketAddress, receiptId, blockNumber);
+    const deployBlock = BigInt(deployments.chipshop.market.deployBlock ?? 0);
+    const listing = await getProductListing(marketAddress, BigInt(productId), deployBlock);
+
+    const responseHeader = Buffer.from(JSON.stringify({ x402Version: 1, receiptId: receiptId.toString(), txHash })).toString("base64");
+    c.header("X-PAYMENT-RESPONSE", responseHeader);
+    return c.json({
+      receiptId: receiptId.toString(),
+      txHash,
+      cipherUrl: `${baseUrlFromEnv()}/api/blob/${listing.cipherRef}`,
+      sealedKey,
+    });
   });
 
   return app;
