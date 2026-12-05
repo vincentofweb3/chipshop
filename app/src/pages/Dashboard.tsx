@@ -1,7 +1,20 @@
-import { useEffect, useState } from "react";
+import { useRef, useEffect, useState } from "react";
 import { useWallet, X_LAYER_CHAIN_ID } from "../lib/wallet.js";
 import { DEPLOYMENTS, oklinkAddressUrl, shortenAddress } from "../lib/deployments.js";
 import { fetchDashboard, formatUsd0, type DashboardData } from "../lib/dashboard.js";
+import { addProduct, type AddProductResult, type AddProductStep } from "../lib/addProduct.js";
+
+const ADD_STAGES: { step: AddProductStep; label: string }[] = [
+  { step: "encrypting", label: "Encrypting" },
+  { step: "uploading", label: "Uploading" },
+  { step: "sealing", label: "Sealing key" },
+  { step: "listing", label: "Listing" },
+  { step: "done", label: "Done ✓" },
+];
+
+function addStageIndex(step: AddProductStep | "idle" | "error"): number {
+  return ADD_STAGES.findIndex((s) => s.step === step);
+}
 
 export default function Dashboard() {
   const wallet = useWallet();
@@ -12,6 +25,44 @@ export default function Dashboard() {
   });
 
   const wrongNetwork = wallet.address && wallet.chainId !== null && wallet.chainId !== X_LAYER_CHAIN_ID;
+
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [title, setTitle] = useState("");
+  const [price, setPrice] = useState("1.00");
+  const [file, setFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [addState, setAddState] = useState<{ phase: AddProductStep | "idle" | "error"; error?: string; result?: AddProductResult }>({
+    phase: "idle",
+  });
+  const adding = addState.phase !== "idle" && addState.phase !== "error" && addState.phase !== "done";
+
+  function resetDrawer() {
+    setDrawerOpen(false);
+    setTitle("");
+    setPrice("1.00");
+    setFile(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    setAddState({ phase: "idle" });
+  }
+
+  async function handleAddProduct(shopId: bigint) {
+    if (!file || !title.trim()) return;
+    const priceNum = Number(price);
+    if (!Number.isFinite(priceNum) || priceNum <= 0) {
+      setAddState({ phase: "error", error: "Price must be a positive number." });
+      return;
+    }
+    setAddState({ phase: "encrypting" });
+    try {
+      const result = await addProduct(wallet, shopId, file, priceNum, title.trim(), (step) => setAddState({ phase: step }));
+      setAddState({ phase: "done", result });
+      if (wallet.address) {
+        fetchDashboard(wallet.address as `0x${string}`).then((data) => setState({ loading: false, error: null, data }));
+      }
+    } catch (err) {
+      setAddState({ phase: "error", error: err instanceof Error ? err.message : String(err) });
+    }
+  }
 
   useEffect(() => {
     if (!wallet.address || wrongNetwork) return;
@@ -138,7 +189,12 @@ export default function Dashboard() {
             </table>
           )}
 
-          <h2 style={{ fontSize: 20, margin: "28px 0 14px" }}>Products</h2>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", margin: "28px 0 14px" }}>
+            <h2 style={{ fontSize: 20, margin: 0 }}>Products</h2>
+            <button type="button" className="btn btn-primary" onClick={() => setDrawerOpen(true)}>
+              + Add product
+            </button>
+          </div>
           {data.products.length === 0 ? (
             <p style={{ color: "var(--ink-2)" }}>No products listed yet.</p>
           ) : (
@@ -182,6 +238,94 @@ export default function Dashboard() {
           ) : null}
         </aside>
       </div>
+
+      {drawerOpen ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Add product"
+          style={{ position: "fixed", inset: 0, background: "rgba(20,20,20,0.5)", display: "flex", justifyContent: "flex-end", zIndex: 50 }}
+          onClick={(e) => e.target === e.currentTarget && !adding && resetDrawer()}
+        >
+          <div style={{ width: "min(420px, 100%)", height: "100%", background: "var(--paper, #fff)", padding: 24, overflowY: "auto" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <h2 style={{ margin: 0, fontSize: 20 }}>Add product</h2>
+              <button type="button" className="btn" onClick={resetDrawer} disabled={adding} aria-label="Close">
+                ✕
+              </button>
+            </div>
+
+            <p style={{ fontSize: 13, color: "var(--ink-3)", margin: "0 0 18px" }}>
+              Listed to shop #{primaryShop.shopId.toString()}. This step isn't sponsored -- it's a normal transaction from
+              your wallet, so it needs a little OKB for gas.
+            </p>
+
+            <label style={{ display: "block", marginBottom: 14 }}>
+              <span style={{ display: "block", fontSize: 14, fontWeight: 500, marginBottom: 6 }}>File</span>
+              <input
+                ref={fileInputRef}
+                type="file"
+                disabled={adding}
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                style={{ width: "100%" }}
+              />
+              {file ? (
+                <span className="mono" style={{ display: "block", fontSize: 12, color: "var(--ink-3)", marginTop: 6 }}>
+                  {file.name} · {(file.size / 1024).toFixed(1)} KB
+                </span>
+              ) : null}
+            </label>
+
+            <label style={{ display: "block", marginBottom: 14 }}>
+              <span style={{ display: "block", fontSize: 14, fontWeight: 500, marginBottom: 6 }}>Title</span>
+              <input
+                type="text"
+                value={title}
+                disabled={adding}
+                onChange={(e) => setTitle(e.target.value)}
+                maxLength={80}
+                style={{ width: "100%", padding: "10px 12px", border: "1px solid var(--rule)", borderRadius: "var(--radius)", fontSize: 15 }}
+              />
+            </label>
+
+            <label style={{ display: "block", marginBottom: 20 }}>
+              <span style={{ display: "block", fontSize: 14, fontWeight: 500, marginBottom: 6 }}>Base price (USD₮0)</span>
+              <input
+                type="number"
+                min="0.01"
+                step="0.01"
+                value={price}
+                disabled={adding}
+                onChange={(e) => setPrice(e.target.value)}
+                style={{ width: "100%", padding: "10px 12px", border: "1px solid var(--rule)", borderRadius: "var(--radius)", fontSize: 15 }}
+              />
+            </label>
+
+            <button
+              type="button"
+              className="btn btn-primary btn-block"
+              disabled={!file || !title.trim() || adding || addState.phase === "done"}
+              onClick={() => handleAddProduct(primaryShop.shopId)}
+            >
+              {adding
+                ? `${ADD_STAGES[Math.max(addStageIndex(addState.phase), 0)].label}…`
+                : addState.phase === "done"
+                  ? "Listed ✓"
+                  : "List this product"}
+            </button>
+
+            {addState.phase === "error" ? (
+              <p style={{ margin: "10px 0 0", fontSize: 13, color: "var(--amber-text, #8A6A12)" }}>{addState.error}</p>
+            ) : null}
+            {addState.phase === "done" && addState.result ? (
+              <p style={{ margin: "10px 0 0", fontSize: 13, color: "var(--ink-2)" }}>
+                Product #{addState.result.productId.toString()} is live.{" "}
+                <a href={`#/p/${addState.result.productId}`}>View it</a>.
+              </p>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
     </main>
   );
 }
