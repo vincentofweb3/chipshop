@@ -65,6 +65,15 @@
       "tapeoutTx": "0x51428955a52ba0112a859a6a7793956d27760ddadd74123eddcb6b1afb35f4b3",
       "registerShopTx": "0x8402effd712966ba61154c084a0850a03da713aa21dbadc7f6e75e3fdc1b8797",
       "note": "first real shop, registered with ChipShopMarket"
+    },
+    {
+      "shopId": "37",
+      "policy": { "pc": true, "pa": true, "pr": false },
+      "owner": "0xaD8B04f81bAdE0a7854EF9B7A7dd90ea4B1192Ee",
+      "tapeoutTx": "0x6f9b7ba0654f4a73695e94a4f3449c65bb5a0f82116e16523541619bc67cd2d0",
+      "transferTx": "0xdb1b36b9cf1602de550ec93efa5df95645417f9cf7e0608d7afd38930e0d6d13",
+      "registerShopForTx": "0x1471640a81c4b96744895c2a8ea88d6d8f9abaea91f97529a0e38f089de86a1e",
+      "note": "real end-to-end test of the sponsored two-phase mint flow (POST /api/shops/sponsor then /api/shops/sponsor/register): relayer tapes out + transfers, owner signs the contract's own RegisterShop EIP-712 message, relayer submits registerShopFor. shops(37) read back as (registered=true, policy=3) after."
     }
   ],
   "exampleProducts": [
@@ -91,13 +100,37 @@
       "deliverTx": "0xbdc4bd1c9f33fd458d8ea678d21c3e062f9f9e11144d24eb081ccec7df8e7da9",
       "deliveredBy": "automatic delivery worker (server/src/delivery/worker.ts), not a manual script",
       "note": "GATE 1 purchase. Bought via the buy() fallback path (approve+buy, not EIP-3009 -- that path is implemented but untested with a real signature). Buyer-side decrypt independently verified byte-for-byte against the original file using a key re-derived from nothing but the buyer's wallet signature."
+    },
+    {
+      "receiptId": "2",
+      "productId": "1",
+      "buyer": "0x8Cf278501156ED97d05c16B71148f1d4430B0c8b",
+      "userInputs": 0,
+      "paid": "500000",
+      "status": "delivered",
+      "buyTx": "0x6e9de14881a0bad932ce68003488161a51b3634574be98e0b7f93722f7838c89",
+      "deliverTx": "0x13d8814078391a702af44528bb772e579cf8363437b49d4bf202b6691d4786b4",
+      "deliveredBy": "automatic delivery worker",
+      "note": "First real use of the gasless EIP-3009 buyWithAuthorization path (no approve tx, no OKB from the buyer) -- the same code app/src/lib/buy.ts drives from a browser wallet, run here with the agent wallet signing locally. Buyer-side decrypt independently verified byte-for-byte."
+    },
+    {
+      "receiptId": "3",
+      "productId": "1",
+      "buyer": "0x8Cf278501156ED97d05c16B71148f1d4430B0c8b",
+      "userInputs": 6,
+      "paid": "2500000",
+      "status": "delivered",
+      "deliverTx": "0x5210893150c48094a298982a9e41173e8f93816fb57a1ff23d7bada8c8aca1ea",
+      "deliveredBy": "automatic delivery worker",
+      "note": "The real x402/MCP agent purchase on mainnet (AI-training license, use=2). Driven end to end through the MCP server's `buy` tool over streamable HTTP (tools/call), which ran the real x402 GET-402-then-X-PAYMENT-settle round trip against this app's own /x402/products/1 endpoint. The first call's HTTP response timed out client-side at 60s (delivery took ~66s on a cold product-listing cache -- see the 69d25bc commit that fixed this) even though the purchase and delivery both succeeded on chain; confirmed directly against receipts(3) and the Delivered log."
     }
   ],
   "decisions": { "paymentPath": "eip3009-receive", "storagePath": "deweb-fallback", "refOnlyNetlistAccepted": true },
   "wallets": {
-    "deployer": { "address": "0xaD8B04f81bAdE0a7854EF9B7A7dd90ea4B1192Ee", "okbWei": "45368726954436348", "readAt": "2026-12-04" },
-    "relayer": { "address": "0x986Cb0eE2C02F618B0636CfD6989167D37B39eD6", "okbWei": "10000000000000000", "readAt": "2026-12-04" },
-    "delivery": { "address": "0xFE0bd796DDEa086253c9Fd212A924Bf21515340C", "okbWei": "1997754759887738", "readAt": "2026-12-04" },
-    "agent": { "address": "0x8Cf278501156ED97d05c16B71148f1d4430B0c8b", "okbWei": "18809807650110856", "readAt": "2026-12-04" }
+    "deployer": { "address": "0xaD8B04f81bAdE0a7854EF9B7A7dd90ea4B1192Ee", "okbWei": "45368726954436348", "usd0": "3.5", "readAt": "2026-12-05" },
+    "relayer": { "address": "0x986Cb0eE2C02F618B0636CfD6989167D37B39eD6", "okbWei": "8671546878577344", "usd0": "0", "readAt": "2026-12-05" },
+    "delivery": { "address": "0xFE0bd796DDEa086253c9Fd212A924Bf21515340C", "okbWei": "1993948519697426", "usd0": "0", "readAt": "2026-12-05" },
+    "agent": { "address": "0x8Cf278501156ED97d05c16B71148f1d4430B0c8b", "okbWei": "18798848229562885", "usd0": "11.53", "readAt": "2026-12-05" },
+    "_note": "deployer is both treasury and the owner of shop #34's chain (template #33 + shop #34), so all three delivery payouts (5% fee, 1% template royalty, 94% shop owner) land in the same deployer wallet -- that's why its USD0 jumped by exactly the 3.00 paid across receipts #2 and #3."
   }
 }

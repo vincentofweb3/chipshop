@@ -208,3 +208,26 @@ Installed `@tapestore/client`/`@taperelay/client` from npm (real published packa
 I'm treating that as a real operational boundary set by the service, not a technicality to route around — same spirit as not bypassing a rate limit. The 5 official X Layer nodes are confirmed as `relay1.taperelay.com` through `relay5.taperelay.com` (port 4246), for reference if the human sets this up later via `https://www.taperelay.com/console/`.
 
 **Decision: use the DeWEB `SiteRegistry` fallback for storage** (CLAUDE.md §6's documented contingency), not TapeRelay. We already proved this path works end-to-end in spike S4 (the hello-world publish). If real TapeRelay access is wanted later, the human needs to: open the console, connect the deployer wallet, create/select the HQ circuit (32.2.272, container `0x4b7389abE3C5119614901eBF321bEB7F53C20663`), pick 3 nodes, and download the generated key into `.env` as `TAPERELAY_DEV_KEY` — at which point the server's upload path can switch to it. Nothing about this blocks Phase 1; the server skeleton already throws a clear `NotImplementedError` for the TapeRelay path and the DeWEB fallback path is the one to build out.
+
+## 2026-12-05 — Real mainnet tests of the three newly-built flows (sponsored mint, gasless buy, x402/MCP agent buy)
+
+With the Buy button, x402 settle path, MCP server and sponsored-mint flow all freshly wired and verified only via `eth_call` simulation up to this point, ran one real transaction through each, with an explicit pre-approved total (~0.0014 OKB + 3.00 USD₮0, approved before any tx was sent).
+
+**1. Sponsored mint, both phases, for real:**
+| Step | Tx hash | Gas used |
+|---|---|---|
+| `tapeout` (relayer, paying `TAPEOUT_FEE()` = 0.0013 OKB) | `0x6f9b7ba0654f4a73695e94a4f3449c65bb5a0f82116e16523541619bc67cd2d0` | 235562 |
+| `transferFrom` relayer → deployer (new shop #37) | `0xdb1b36b9cf1602de550ec93efa5df95645417f9cf7e0608d7afd38930e0d6d13` | 45594 |
+| `registerShopFor` (deployer signed the contract's real `RegisterShop` EIP-712 message; relayer submitted) | `0x1471640a81c4b96744895c2a8ea88d6d8f9abaea91f97529a0e38f089de86a1e` | 104088 |
+
+`shops(37)` read back as `(registered=true, policy=3)` — pc=1, pa=1, pr=0, exactly what was minted. The full two-signature flow (see the 2ac9675/fec933a commits for why it's two signatures) works end to end on mainnet.
+
+**2. Real gasless EIP-3009 buy (the headline feature, never exercised with a real signature before today):** agent wallet bought product #1 under a personal license. Buy tx `0x6e9de14881a0bad932ce68003488161a51b3634574be98e0b7f93722f7838c89` (receipt #2), auto-delivered by the running server's delivery worker, deliver tx `0x13d8814078391a702af44528bb772e579cf8363437b49d4bf202b6691d4786b4`. Buyer-side decrypt independently re-verified byte-for-byte against the original 816-byte file.
+
+**3. Real x402/MCP agent purchase on mainnet:** called the MCP server's `buy` tool over streamable HTTP (`tools/call`, `productId=1, use=2, seats=0` — AI-training license). It ran the real x402 round trip against this app's own `/x402/products/1` endpoint (GET 402, build+sign the USD₮0 authorization, GET again with `X-PAYMENT`). Receipt #3, paid 2.50 USD₮0, deliver tx `0x5210893150c48094a298982a9e41173e8f93816fb57a1ff23d7bada8c8aca1ea`.
+
+**Two real bugs found and fixed while running these (not before — only real execution surfaces this kind of thing):**
+- **viem local-signing bug (client-side, caught before any tx was sent):** passing `account: relayer.address` (a bare address string) into `simulateContract`, then spreading its returned `request` into `writeContract`, made viem treat the account as a remote JSON-RPC signer and call `eth_sendTransaction` directly against `rpc.xlayer.tech` — which 403s ("rpc method is not whitelisted"). Fixed by passing the full local `Account` object (from `privateKeyToAccount`) through both calls, matching the already-working pattern in `scripts/test-buy.mjs`. No funds moved before the fix was in place.
+- **~60-100s delivery latency (real, after real funds were already in escrow):** the x402 settle call's first attempt returned a 500 after its 60s wait timed out, even though the purchase had actually succeeded. Root cause: `getProductListing`/`getSealedKeyForService` re-scanned `ProductListed` from the deploy block (tens of thousands of blocks) on every single lookup, with zero caching — measured directly, a cold call took 98002ms, a cache hit takes 0ms. Fixed in commit 69d25bc (`product_listing_cache` SQLite table; `ProductListed` is immutable once emitted, so this cache is permanent and safe). Receipt #3 itself still shows the pre-fix ~66s latency in its record below, since the fix landed right after; every purchase since (and this test is proof of concept, not production traffic yet) should now be fast.
+
+Live balances after all three tests (read 2026-12-05, recorded in `deployments/xlayer.json`): relayer 0.01 → 0.00867 OKB (-0.00133, matching the pre-estimate almost exactly), delivery 0.002 → 0.00199 OKB, agent 14.53 → 11.53 USD₮0 (-3.00, exactly $0.50 + $2.50), deployer 0.5 → 3.5 USD₮0 (deployer is both treasury and the shop/template owner, so all three delivery payout cuts land in the same wallet).
