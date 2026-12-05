@@ -8,6 +8,7 @@
 import { parseAbi } from "viem";
 import { withFallbackRpc } from "./chain.js";
 import { DEPLOYMENTS } from "./deployments.js";
+import { cachedScan } from "./eventCache.js";
 import { policyFromBits } from "./product.js";
 import type { ShopPolicy } from "./license.js";
 
@@ -53,30 +54,37 @@ export async function fetchShop(shopId: bigint): Promise<RealShop> {
   return { shopId, registered, policy: policyFromBits(policyBits), owner };
 }
 
-/** Slow: pages ProductListed in 100-block windows from deployBlock, filtered by the indexed shopId. */
+/**
+ * Slow: pages ProductListed in 100-block windows from deployBlock, filtered
+ * by the indexed shopId. Cached per-shop and resumed from the last scanned
+ * block (eventCache.ts) -- a shop can list new products later, so this is
+ * an append-only cache, not a one-shot lookup.
+ */
 export async function fetchShopProducts(shopId: bigint): Promise<ShopProductSummary[]> {
   const market = DEPLOYMENTS.chipshop.market.address as `0x${string}`;
   const deployBlock = BigInt(DEPLOYMENTS.chipshop.market.deployBlock ?? 0);
   return withFallbackRpc(async (client) => {
     const latest = await client.getBlockNumber();
-    const out: ShopProductSummary[] = [];
-    for (let start = deployBlock; start <= latest; start += 100n) {
-      const end = start + 99n > latest ? latest : start + 99n;
-      const logs = await client.getContractEvents({
-        address: market,
-        abi: MARKET_ABI,
-        eventName: "ProductListed",
-        args: { shopId },
-        fromBlock: start,
-        toBlock: end,
-      });
-      for (const log of logs) {
-        if (log.args.productId !== undefined) {
-          out.push({ productId: log.args.productId, basePrice: log.args.basePrice ?? 0n, meta: log.args.meta ?? "" });
+    return cachedScan(`shopProducts.${shopId}`, deployBlock, latest, async (start0, end0) => {
+      const out: ShopProductSummary[] = [];
+      for (let start = start0; start <= end0; start += 100n) {
+        const end = start + 99n > end0 ? end0 : start + 99n;
+        const logs = await client.getContractEvents({
+          address: market,
+          abi: MARKET_ABI,
+          eventName: "ProductListed",
+          args: { shopId },
+          fromBlock: start,
+          toBlock: end,
+        });
+        for (const log of logs) {
+          if (log.args.productId !== undefined) {
+            out.push({ productId: log.args.productId, basePrice: log.args.basePrice ?? 0n, meta: log.args.meta ?? "" });
+          }
         }
       }
-    }
-    return out;
+      return out;
+    });
   });
 }
 

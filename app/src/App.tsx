@@ -4,6 +4,7 @@ import Landing from "./pages/Landing.js";
 import Product from "./pages/Product.js";
 import Sell from "./pages/Sell.js";
 import Storefront from "./pages/Storefront.js";
+import Dashboard from "./pages/Dashboard.js";
 import Verify from "./pages/Verify.js";
 import VerifyLookup from "./pages/VerifyLookup.js";
 import ComingSoon from "./pages/ComingSoon.js";
@@ -42,7 +43,7 @@ function renderRoute(path: string) {
   }
   if (matchRoute("/verify", path)) return <VerifyLookup />;
   if (matchRoute("/sell", path)) return <Sell />;
-  if (matchRoute("/dashboard", path)) return <ComingSoon title="Dashboard" note={'KPI tiles, sales, products and the "your chip" card are on the build list.'} />;
+  if (matchRoute("/dashboard", path)) return <Dashboard />;
   if (matchRoute("/agents", path)) return <ComingSoon title="For AI agents" note="MCP config, an x402 curl example and the tapeapi.json link are on the build list." />;
   if (matchRoute("/terms", path)) return <ComingSoon title="Terms" />;
   if (matchRoute("/privacy", path)) return <ComingSoon title="Privacy" />;

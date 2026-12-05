@@ -8,6 +8,7 @@
 import { parseAbi } from "viem";
 import { withFallbackRpc } from "./chain.js";
 import { DEPLOYMENTS } from "./deployments.js";
+import { cachedLookup } from "./eventCache.js";
 import type { ShopPolicy } from "./license.js";
 
 const MARKET_ABI = parseAbi([
@@ -64,28 +65,35 @@ export interface ProductMeta {
   meta: string;
 }
 
-/** Slow (pages in 100-block windows from deployBlock): fetch separately, don't block the page on it. */
+/**
+ * Slow (pages in 100-block windows from deployBlock): fetch separately,
+ * don't block the page on it. A product's listing is immutable once
+ * written, so the result is cached forever once found -- a repeat visit is
+ * instant.
+ */
 export async function fetchProductMeta(productId: bigint): Promise<ProductMeta | null> {
-  const market = DEPLOYMENTS.chipshop.market.address as `0x${string}`;
-  const deployBlock = BigInt(DEPLOYMENTS.chipshop.market.deployBlock ?? 0);
-  return withFallbackRpc(async (client) => {
-    const latest = await client.getBlockNumber();
-    for (let start = deployBlock; start <= latest; start += 100n) {
-      const end = start + 99n > latest ? latest : start + 99n;
-      const logs = await client.getContractEvents({
-        address: market,
-        abi: MARKET_ABI,
-        eventName: "ProductListed",
-        args: { productId },
-        fromBlock: start,
-        toBlock: end,
-      });
-      if (logs.length) {
-        const last = logs[logs.length - 1]!.args;
-        return { cipherRef: last.cipherRef ?? "", meta: last.meta ?? "" };
+  return cachedLookup(`productMeta.${productId}`, () => {
+    const market = DEPLOYMENTS.chipshop.market.address as `0x${string}`;
+    const deployBlock = BigInt(DEPLOYMENTS.chipshop.market.deployBlock ?? 0);
+    return withFallbackRpc(async (client) => {
+      const latest = await client.getBlockNumber();
+      for (let start = deployBlock; start <= latest; start += 100n) {
+        const end = start + 99n > latest ? latest : start + 99n;
+        const logs = await client.getContractEvents({
+          address: market,
+          abi: MARKET_ABI,
+          eventName: "ProductListed",
+          args: { productId },
+          fromBlock: start,
+          toBlock: end,
+        });
+        if (logs.length) {
+          const last = logs[logs.length - 1]!.args;
+          return { cipherRef: last.cipherRef ?? "", meta: last.meta ?? "" };
+        }
       }
-    }
-    return null;
+      return null;
+    });
   });
 }
 
