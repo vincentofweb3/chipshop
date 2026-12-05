@@ -1,37 +1,67 @@
-# ChipShop — start here
+# ChipShop
 
-**Your shop is a chip.** Sell digital files to people and AI agents. Paid in USD₮0 on X Layer, licensed by a TapeOut circuit.
-This is the build kit for the X Layer TapeOut Accelerate hackathon (deadline 2026-12-07 23:59 UTC).
+**Your shop is a chip.** Sell digital files to people *and* AI agents. Paid in USD₮0 on X Layer, priced and licensed by a TapeOut circuit. Owned as a circuit NFT.
 
-## What's in this folder
-| Path | What it is |
+Built for the **X Layer TapeOut Accelerate** hackathon. ChipShop is independent, not an official TapeOut product — see [Trust assumptions](#trust-assumptions).
+
+## What it does
+
+- **Sellers** mint a shop chip (sponsored — no OKB needed), pick a license policy (commercial / AI-training / redistribution, burned in forever), and list a file. The browser encrypts it; the ciphertext goes to on-chain DeWEB storage.
+- **Buyers** pick a license on the product page. The price is computed live by the shop's own circuit on X Layer. One signature, no gas (USD₮0 EIP-3009). The decryption key is delivered on chain within seconds; the file decrypts in the browser with a SHA-256 check.
+- **AI agents** use an MCP server or raw [x402](https://github.com/coinbase/x402) — search, quote, and buy, with the "AI-training" license bit recorded on chain the same way a human buyer's is.
+- **Anyone** can re-run `eval()` against the shop's circuit at `#/verify/:receiptId` and see exactly which rights a receipt holds — this works even if ChipShop itself disappears.
+
+Why a circuit instead of a database row: the license terms are exhaustively proven (all 256 input rows, in CI and on chain), immutable once minted, and portable — any contract or page can call `eval()` forever, independent of this codebase. See `docs/ARCHITECTURE.md` for the full design and sequence diagrams.
+
+## 中文简介
+
+**你的店铺就是一块芯片。** 面向人类和 AI 代理出售数字文件，使用 X Layer 上的 USD₮0 结算，价格和授权条款由一个 TapeOut 电路实时计算并永久固化。店铺本身就是一枚电路 NFT —— 转让 NFT 等于转让整个生意。卖家免 Gas 铸造店铺芯片；买家一次签名、免 Gas 完成支付（USD₮0 EIP-3009），密钥在链上秒级送达，浏览器端解密并校验 SHA-256。AI 代理可通过 MCP 或 x402 协议搜索、询价、购买。任何人都可以在 `#/verify/:receiptId` 重新调用该店铺的电路，验证购买凭证对应的真实权利。
+
+## Addresses (X Layer mainnet, chainId 196)
+
+Live values are read from `deployments/xlayer.json`, never hardcoded. As of this commit:
+
+| What | Value |
 |---|---|
-| `KICKOFF_PROMPT.md` | **The prompt to paste into Claude Code**, plus the phase-to-phase follow-up prompt |
-| `CLAUDE.md` | The build brief: architecture, specs, phases, gates, definition of done. Claude Code reads it automatically |
-| `docs/STRATEGY.md` | Pitch, users, revenue, competition, build plan, demo video script, submission answers, milestones, risks |
-| `docs/DECISIONS.md` | Decisions so far and why |
-| `docs/MAINNET_PLAYBOOK.md` | Wallets, OKB and USD₮0 budget, every transaction and its cost, approval rule |
-| `deployments/xlayer.json` | Single source of truth for on-chain addresses; feeds the app footer and verifier |
-| `docs/JUDGES.md`, `docs/SECURITY.md`, `NOTICE.md` | Templates Claude Code completes before submission |
-| `docs/design/` | `DESIGN.md` (tokens, components, screens) and the six mockup sources (`*.dc.html`) |
-| `docs/research/` | Three research reports: TapeOut technical brief, competitive landscape (~160 entries), organizer priorities |
-| `reference/` | Read-only snapshots of licensed TapeOut repos (specs, TapeKit, working tape-out and DeWEB scripts) |
-| `.env.example`, `.gitignore` | Secrets template. Never commit `.env` |
+| TapeOut processor | OrderGuard #272, `0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355` |
+| T1 "ChipShop Standard License v1" circuit | #33 (92 NAND gates, exhaustively tested) |
+| HQ circuit / DeWEB container | #32, `0x4b7389abE3C5119614901eBF321bEB7F53C20663` — live at https://32-2-272.tapekit.org/ |
+| ChipShopMarket | `0x988441AE56e5A66cFDAc660dd60d8AB6b1A78DaC` — [verified on Sourcify](https://repo.sourcify.dev/196/0x988441AE56e5A66cFDAc660dd60d8AB6b1A78DaC) |
+| Example shop | #34 |
+| Example product / receipt | product #1, receipt #1 (real purchase, see `docs/ADDRESSES.md`) |
 
-Live versions: the design canvas is at https://claude.ai/artifact/TWouSdsgWMBZxx47ZcfD5b and the strategy doc at https://claude.ai/artifact/22LMf7UNyYDpP2KYzyNyGr.
+Full readouts, every spike/gate result, and every tx hash: `docs/ADDRESSES.md`.
 
-## Quick start (WSL2)
+## Running it
+
 ```bash
-# copy the folder into the Linux filesystem (faster than /mnt/c)
-cp -r /mnt/c/Users/<you>/Downloads/chipshop ~/chipshop    # or unzip chipshop.zip into ~
-cd ~/chipshop
-cp .env.example .env    # then fill in the wallet keys yourself, never paste them into chat
-claude                  # start Claude Code here, then paste the prompt from KICKOFF_PROMPT.md
+pnpm install
+pnpm test && pnpm typecheck   # circuits, crypto, server (contracts: cd contracts && forge test)
+cp .env.example .env          # fill in wallet keys yourself, never commit this file
+pnpm -C server dev            # API + delivery worker, http://localhost:8787
+pnpm -C app dev               # frontend, http://localhost:5173
 ```
 
-## Your jobs (the human on the team)
-1. Create 4 fresh wallets (deployer, relayer, delivery, agent) and fund them exactly as `docs/MAINNET_PLAYBOOK.md` §1 says: 0.15 OKB plus 15 USD₮0 in total.
-2. Approve each OKB-spending transaction Claude Code proposes.
-3. At each gate, paste Claude Code's report to the orchestrator chat, then paste the review back.
-4. Recruit 5 real Lagos creators (Dec 4) and 5+ buyers (Dec 5–6).
-5. Record the voiceover (Dec 7, script in `docs/STRATEGY.md`) and submit the form by 18:00 UTC.
+MCP server: `pnpm -C server mcp:stdio`, or streamable HTTP at `<server base URL>/mcp` once the server is running.
+
+## Repo layout
+
+See `docs/ARCHITECTURE.md`. In short: `circuits/` (TAP-02 + license template), `contracts/` (ChipShopMarket, Foundry), `packages/crypto/` (buyer-key derivation, file encryption, ECIES sealing), `server/` (API + delivery worker + MCP), `app/` (Vite/React frontend), `scripts/` (one-off mainnet operations).
+
+## Trust assumptions
+
+Not audited (hackathon build). Not affiliated with or endorsed by TapeOut, OKX or Tether. Full trust model: `docs/SECURITY.md`.
+
+## Other docs
+
+| Path | What it is |
+|---|---|
+| `docs/ARCHITECTURE.md` | Components, sequence diagrams, data ownership |
+| `docs/SECURITY.md` | Trust assumptions and mitigations |
+| `docs/JUDGES.md` | Evidence mapped to each judging criterion |
+| `docs/ADDRESSES.md` | Every spike/gate result and tx hash, in order |
+| `docs/MAINNET_PLAYBOOK.md` | Wallet roles, budget, transaction/approval rules |
+| `docs/STRATEGY.md`, `docs/DECISIONS.md` | Pitch, plan, and the decisions made along the way |
+| `docs/design/` | Design tokens, components, mockups |
+| `NOTICE.md` | Third-party code attributions |
+| `reference/` | Read-only snapshots of licensed TapeOut repos (study material, not runtime code) |
