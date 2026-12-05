@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import Pinout from "../components/Pinout.js";
+import Reveal from "../components/Reveal.js";
 import { getLatestBlockNumber } from "../lib/chain.js";
 import { fetchLandingStats, formatUsd0, type LandingStats } from "../lib/landing.js";
+import { useCountUp } from "../lib/motion.js";
 import { DEPLOYMENTS, oklinkTxUrl } from "../lib/deployments.js";
 
 const STEPS = [
@@ -91,7 +93,7 @@ export default function Landing() {
               <span>DATASHEET</span>
               <span>REV 1 · X LAYER 196</span>
             </div>
-            <div style={{ margin: "14px 0 2px", fontSize: 26, fontWeight: 700 }}>Adaeze Studio</div>
+            <div style={{ margin: "14px 0 2px", fontSize: 26, fontWeight: 700 }}>Vincent Studio</div>
             <div className="mono" style={{ fontSize: 13, color: "var(--copper)" }}>CHIP-412-0007</div>
             <div style={{ marginTop: 24 }}>
               <Pinout
@@ -124,9 +126,14 @@ export default function Landing() {
 
       <section aria-label="Live from X Layer" style={{ borderTop: "1px solid var(--rule)", borderBottom: "1px solid var(--rule)", background: "var(--paper-sunk)" }}>
         <div className="container" style={{ padding: "20px 0", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 16 }}>
-          <StatCell value={stats ? stats.shopCount.toString() : stats === null ? "—" : "…"} label="shop chips minted" live={!!stats} />
-          <StatCell value={stats ? stats.receiptCount.toString() : stats === null ? "—" : "…"} label="licenses sold" live={!!stats} />
-          <StatCell value={stats ? `${formatUsd0(stats.volume)}` : stats === null ? "—" : "…"} label="USD₮0 paid to creators" live={!!stats} />
+          <CountUpStatCell target={stats ? Number(stats.shopCount) : null} pending={stats === null} label="shop chips minted" />
+          <CountUpStatCell target={stats ? Number(stats.receiptCount) : null} pending={stats === null} label="licenses sold" />
+          <CountUpStatCell
+            target={stats ? Number(stats.volume) / 1e6 : null}
+            pending={stats === null}
+            label="USD₮0 paid to creators"
+            decimals={2}
+          />
           <StatCell value={block !== null ? `#${block}` : "…"} label="current X Layer block (live)" live={block !== null} />
         </div>
         <div className="container" style={{ padding: "0 0 16px", fontSize: 13, color: "var(--ink-3)" }}>
@@ -139,7 +146,8 @@ export default function Landing() {
         </div>
       </section>
 
-      <section className="container" style={{ padding: "48px 0" }}>
+      <Reveal as="section" style={{ padding: "48px 0" }}>
+        <div className="container">
         <p className="mono" style={{ margin: 0, fontSize: 13, letterSpacing: "0.08em", textTransform: "uppercase", color: "#7A5B3F" }}>
           Real receipts, right now
         </p>
@@ -171,9 +179,11 @@ export default function Landing() {
             </a>
           ))}
         </div>
-      </section>
+        </div>
+      </Reveal>
 
-      <section className="container" style={{ padding: "72px 0" }}>
+      <Reveal as="section" style={{ padding: "72px 0" }}>
+        <div className="container">
         <h2 style={{ fontSize: "var(--fs-section)", letterSpacing: "-0.02em" }}>Three steps. No payment processor.</h2>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 20, marginTop: 32 }}>
           {STEPS.map((s) => (
@@ -184,9 +194,10 @@ export default function Landing() {
             </div>
           ))}
         </div>
-      </section>
+        </div>
+      </Reveal>
 
-      <section style={{ background: "var(--dark)", color: "var(--silkscreen)" }}>
+      <Reveal as="section" style={{ background: "var(--dark)", color: "var(--silkscreen)" }}>
         <div className="container" style={{ padding: "72px 0", display: "flex", flexWrap: "wrap", gap: 48 }}>
           <div style={{ flex: "1 1 420px", minWidth: 0 }}>
             <p className="mono" style={{ margin: 0, fontSize: 13, color: "var(--copper)", letterSpacing: "0.08em" }}>WHY A CHIP</p>
@@ -213,9 +224,10 @@ export default function Landing() {
             <p style={{ margin: "14px 0 0", fontSize: 15, color: "var(--silkscreen-2)" }}>MCP tools: search_products · quote · buy</p>
           </div>
         </div>
-      </section>
+      </Reveal>
 
-      <section className="container" style={{ padding: "72px 0" }}>
+      <Reveal as="section" style={{ padding: "72px 0" }}>
+        <div className="container">
         <h2 style={{ fontSize: "var(--fs-section)", letterSpacing: "-0.02em" }}>What is on-chain, and what we run</h2>
         <div style={{ marginTop: 28, overflowX: "auto", border: "1px solid var(--ink)" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 15, minWidth: 600 }}>
@@ -237,7 +249,8 @@ export default function Landing() {
             </tbody>
           </table>
         </div>
-      </section>
+        </div>
+      </Reveal>
     </main>
   );
 }
@@ -249,4 +262,10 @@ function StatCell({ value, label, live }: { value: string; label: string; live?:
       <div style={{ fontSize: 14, color: "var(--ink-3)" }}>{label}</div>
     </div>
   );
+}
+
+function CountUpStatCell({ target, pending, label, decimals = 0 }: { target: number | null; pending: boolean; label: string; decimals?: number }) {
+  const animated = useCountUp(target);
+  const value = target === null ? (pending ? "—" : "…") : animated.toFixed(decimals);
+  return <StatCell value={value} label={label} live={target !== null} />;
 }

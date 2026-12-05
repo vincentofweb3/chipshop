@@ -335,3 +335,48 @@ button {
 }
 
 .pending-text { color: var(--ink-3); font-style: normal; }
+
+/* -- motion: scroll reveal, card lift, live pulse ---------------------- */
+
+.reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 500ms ease, transform 500ms ease;
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+a.chip-frame,
+.chip-frame[role="link"] {
+  transition: transform 160ms ease, border-color 160ms ease;
+}
+a.chip-frame:hover,
+.chip-frame[role="link"]:hover {
+  transform: translateY(-3px);
+  border-color: var(--copper);
+}
+
+@keyframes chipshop-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.network-dot:not(.pending):not(.error) {
+  animation: chipshop-pulse 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  a.chip-frame:hover,
+  .chip-frame[role="link"]:hover {
+    transform: none;
+  }
+  .network-dot {
+    animation: none !important;
+  }
+}
