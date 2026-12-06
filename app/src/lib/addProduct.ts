@@ -6,11 +6,12 @@
 
 import { encodeFunctionData, decodeEventLog, parseAbi } from "viem";
 import { encryptFile, seal } from "@chipshop/crypto";
+import { apiBase } from "./apiBase.js";
 import { withFallbackRpc } from "./chain.js";
 import { DEPLOYMENTS } from "./deployments.js";
 import type { WalletState } from "./wallet.js";
 
-const API_BASE = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE ?? "http://localhost:8787";
+const API_BASE = apiBase();
 
 const MARKET_ABI = parseAbi([
   "function listProduct(uint256 shopId, uint96 basePrice, bytes32 plainSha256, bytes32 cipherSha256, string cipherRef, bytes sealedKeyForService, string meta) returns (uint256 productId)",

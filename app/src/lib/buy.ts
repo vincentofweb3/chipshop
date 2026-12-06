@@ -13,13 +13,14 @@
 
 import { decodeEventLog, encodeAbiParameters, hexToSignature, keccak256, parseAbi, parseAbiParameters } from "viem";
 import { buyerKeySignMessage, deriveBuyerKey } from "@chipshop/crypto";
+import { apiBase } from "./apiBase.js";
 import { withFallbackRpc } from "./chain.js";
 import { DEPLOYMENTS } from "./deployments.js";
 import { decryptReceipt } from "./library.js";
 import type { WalletState } from "./wallet.js";
 import { X_LAYER_CHAIN_ID } from "./wallet.js";
 
-const API_BASE = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE ?? "http://localhost:8787";
+const API_BASE = apiBase();
 
 const MARKET_ABI = parseAbi([
   "event Purchased(uint256 indexed receiptId, uint256 indexed productId, address indexed from, uint8 userInputs, uint8 outputs, uint256 price, bytes32 buyerKey)",

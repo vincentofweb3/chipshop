@@ -4,6 +4,7 @@
 // the shopId, which doesn't exist until after minting.
 
 import { keccak256, toBytes } from "viem";
+import { apiBase } from "./apiBase.js";
 import { DEPLOYMENTS } from "./deployments.js";
 import type { ShopPolicy } from "./license.js";
 import { X_LAYER_CHAIN_ID } from "./wallet.js";
@@ -14,7 +15,7 @@ function policyToBits(policy: ShopPolicy): number {
   return (policy.pc ? 1 : 0) | ((policy.pa ? 1 : 0) << 1) | ((policy.pr ? 1 : 0) << 2);
 }
 
-const API_BASE = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE ?? "http://localhost:8787";
+const API_BASE = apiBase();
 
 function randomHex32(): `0x${string}` {
   const bytes = new Uint8Array(32);

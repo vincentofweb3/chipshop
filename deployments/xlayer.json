@@ -154,6 +154,17 @@
       "buyTx": "0xb73bca5ecb4f366ed2ebb9a2512c422b56d7fcc1917f23a81f2f0cc8a81984cf",
       "deliveredBy": "automatic delivery worker",
       "note": "Driven end to end through the real, shipped app/src/lib/buy.ts (not a script reimplementation) -- a Node stand-in wallet backed the exact signMessage/signTypedData calls a browser wallet would make. Decrypted byte-for-byte (816 bytes) via the real app/src/lib/library.ts decryptReceipt. Last re-verification pass before sending the app to real testers."
+    },
+    {
+      "receiptId": "6",
+      "productId": "1",
+      "buyer": "0x8Cf278501156ED97d05c16B71148f1d4430B0c8b",
+      "userInputs": 0,
+      "paid": "500000",
+      "status": "delivered",
+      "buyTx": "0xd1ca9069bb26613c789504831088aa4ff2173960bace0563f29535df94c8744b",
+      "deliveredBy": "automatic delivery worker (hosted on Railway, not localhost)",
+      "note": "First real purchase against the live public server (https://chipshop-server-production.up.railway.app), not localhost -- the definitive proof real testers can complete a real purchase, not just that the logic is correct. Decrypted byte-for-byte (816 bytes)."
     }
   ],
   "decisions": { "paymentPath": "eip3009-receive", "storagePath": "deweb-fallback", "refOnlyNetlistAccepted": true },

@@ -1,7 +1,8 @@
 import { useState } from "react";
+import { apiBase } from "../lib/apiBase.js";
 import { DEPLOYMENTS } from "../lib/deployments.js";
 
-const API_BASE = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE ?? "http://localhost:8787";
+const API_BASE = apiBase();
 
 function CodeBlock({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
