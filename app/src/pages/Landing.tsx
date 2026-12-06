@@ -15,7 +15,7 @@ const STEPS = [
   {
     tag: "02 · DROP",
     title: "Drop your file",
-    body: "It is encrypted in your browser, then stored on TapeRelay. Nobody sees the file until someone pays, including us.",
+    body: "It is encrypted in your browser, then stored on DeWEB. Nobody sees the file until someone pays, including us.",
   },
   {
     tag: "03 · GET PAID",
@@ -60,14 +60,17 @@ function useLiveBlock() {
   return block;
 }
 
+const STEP_CENTER_SHIFT = ["calc(100% + 20px)", "0px", "calc(-100% - 20px)"];
+
 export default function Landing() {
   const block = useLiveBlock();
   const stats = useLandingStats();
+  const [activeStep, setActiveStep] = useState<number | null>(null);
 
   return (
     <main>
       <section className="container" style={{ padding: "48px 0 40px", display: "flex", flexWrap: "wrap", gap: 48, alignItems: "center" }}>
-        <div style={{ flex: "1 1 480px", minWidth: 0 }}>
+        <div className="hero-in" style={{ flex: "1 1 480px", minWidth: 0 }}>
           <p className="mono" style={{ margin: "0 0 18px", fontSize: 13, letterSpacing: "0.08em", textTransform: "uppercase", color: "#7A5B3F" }}>
             Digital goods · USD₮0 · X Layer · TapeOut
           </p>
@@ -87,7 +90,7 @@ export default function Landing() {
           <p style={{ margin: "18px 0 0", fontSize: 14, color: "var(--ink-3)" }}>No OKB needed to start · 5% fee · paid on delivery</p>
         </div>
 
-        <div style={{ flex: "1 1 380px", minWidth: 0, display: "flex", justifyContent: "center" }}>
+        <div className="hero-in" style={{ ["--hero-delay" as string]: "120ms", flex: "1 1 380px", minWidth: 0, display: "flex", justifyContent: "center" }}>
           <figure className="chip-frame on-dark" style={{ margin: 0, width: "100%", maxWidth: 440, padding: 24, color: "var(--silkscreen)" }}>
             <div className="mono" style={{ display: "flex", justifyContent: "space-between", fontSize: 12, letterSpacing: "0.06em", color: "var(--silkscreen-muted)" }}>
               <span>DATASHEET</span>
@@ -154,13 +157,13 @@ export default function Landing() {
         <h2 style={{ margin: "10px 0 20px", fontSize: "var(--fs-section)", letterSpacing: "-0.02em" }}>
           Not a demo. Every one of these is a real transaction on X Layer.
         </h2>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
-          {DEPLOYMENTS.exampleReceipts.map((r) => (
+        <div className="stagger-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
+          {DEPLOYMENTS.exampleReceipts.map((r, i) => (
             <a
               key={r.receiptId}
               href={`#/verify/${r.receiptId}`}
-              className="chip-frame"
-              style={{ display: "block", padding: 16, textDecoration: "none", color: "inherit", background: "var(--paper-raised)" }}
+              className="chip-frame reveal-item"
+              style={{ ["--stagger-delay" as string]: `${i * 70}ms`, display: "block", padding: 16, textDecoration: "none", color: "inherit", background: "var(--paper-raised)" }}
             >
               <div className="mono" style={{ fontSize: 12, color: "var(--ink-3)" }}>RECEIPT #{r.receiptId}</div>
               <div style={{ fontSize: 15, margin: "6px 0", color: "var(--solder)" }}>✓ {r.status}</div>
@@ -185,9 +188,25 @@ export default function Landing() {
       <Reveal as="section" style={{ padding: "72px 0" }}>
         <div className="container">
         <h2 style={{ fontSize: "var(--fs-section)", letterSpacing: "-0.02em" }}>Three steps. No payment processor.</h2>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 20, marginTop: 32 }}>
-          {STEPS.map((s) => (
-            <div key={s.tag} style={{ border: "1px solid var(--ink)", padding: 24, background: "var(--paper-raised)", borderRadius: "var(--radius)" }}>
+        <p style={{ margin: "8px 0 0", fontSize: 14, color: "var(--ink-3)" }}>Hover a step for a closer look.</p>
+        <div
+          className={`steps-grid${activeStep !== null ? " has-active" : ""}`}
+          style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 20, marginTop: 24 }}
+          onMouseLeave={() => setActiveStep(null)}
+        >
+          {STEPS.map((s, i) => (
+            <div
+              key={s.tag}
+              className={`step-card${activeStep === i ? " is-active" : ""}`}
+              onMouseEnter={() => setActiveStep(i)}
+              style={{
+                border: "1px solid var(--ink)",
+                padding: 24,
+                background: "var(--paper-raised)",
+                borderRadius: "var(--radius)",
+                ["--center-shift" as string]: STEP_CENTER_SHIFT[i],
+              }}
+            >
               <div className="mono" style={{ fontSize: 13, color: "var(--copper)" }}>{s.tag}</div>
               <h3 style={{ margin: "12px 0 8px", fontSize: 22 }}>{s.title}</h3>
               <p style={{ margin: 0, fontSize: 16, lineHeight: 1.55, color: "#333" }}>{s.body}</p>
@@ -240,7 +259,7 @@ export default function Landing() {
             </thead>
             <tbody>
               {TRUST_ROWS.map((r) => (
-                <tr key={r.piece} style={{ borderTop: "1px solid var(--rule)" }}>
+                <tr key={r.piece} className="trust-row" style={{ borderTop: "1px solid var(--rule)" }}>
                   <td style={{ padding: "12px 16px" }}>{r.piece}</td>
                   <td className="mono" style={{ padding: "12px 16px", fontSize: 13 }}>{r.where}</td>
                   <td style={{ padding: "12px 16px" }}>{r.trust}</td>

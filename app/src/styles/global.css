@@ -380,3 +380,79 @@ a.chip-frame:hover,
     animation: none !important;
   }
 }
+
+/* -- staggered grid reveal --------------------------------------------
+   Rides on an ancestor .reveal's own scroll-triggered is-visible toggle
+   (see Reveal.tsx) rather than running a second IntersectionObserver --
+   each item just adds its own transition-delay on top, for the stagger. */
+
+.stagger-grid .reveal-item {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 450ms ease, transform 450ms ease;
+  transition-delay: var(--stagger-delay, 0ms);
+}
+.reveal.is-visible .stagger-grid .reveal-item {
+  opacity: 1;
+  transform: translateY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .stagger-grid .reveal-item {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* -- steps: hover one to the center, fade the other two ---------------- */
+
+.steps-grid {
+  position: relative;
+}
+.steps-grid .step-card {
+  position: relative;
+  z-index: 1;
+  transition: transform 320ms ease, opacity 320ms ease, border-color 320ms ease;
+}
+@media (hover: hover) and (min-width: 860px) {
+  .steps-grid.has-active .step-card {
+    opacity: 0.2;
+  }
+  .steps-grid.has-active .step-card.is-active {
+    opacity: 1;
+    z-index: 2;
+    border-color: var(--copper);
+    transform: translateX(var(--center-shift, 0px)) scale(1.06);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .steps-grid .step-card {
+    transition: none;
+  }
+  .steps-grid.has-active .step-card.is-active {
+    transform: none;
+  }
+}
+
+/* -- hero entrance (plays once on load, above the fold -- no scroll trigger needed) */
+
+@keyframes chipshop-hero-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.hero-in {
+  animation: chipshop-hero-in 600ms ease both;
+  animation-delay: var(--hero-delay, 0ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-in { animation: none; }
+}
+
+/* -- trust table row highlight ------------------------------------------ */
+
+.trust-row {
+  transition: background-color 160ms ease;
+}
+.trust-row:hover {
+  background-color: var(--paper-sunk);
+}
