@@ -404,7 +404,8 @@ a.chip-frame:hover,
   }
 }
 
-/* -- steps: hover one to the center, fade the other two ---------------- */
+/* -- steps: hover one to the center, the other two slide clear and vanish
+   (away from the active card, never into it or into each other) ------- */
 
 .steps-grid {
   position: relative;
@@ -415,8 +416,13 @@ a.chip-frame:hover,
   transition: transform 320ms ease, opacity 320ms ease, border-color 320ms ease;
 }
 @media (hover: hover) and (min-width: 860px) {
-  .steps-grid.has-active .step-card {
-    opacity: 0.2;
+  .steps-grid.has-active .step-card.slide-left {
+    opacity: 0;
+    transform: translateX(-160%);
+  }
+  .steps-grid.has-active .step-card.slide-right {
+    opacity: 0;
+    transform: translateX(160%);
   }
   .steps-grid.has-active .step-card.is-active {
     opacity: 1;
@@ -430,6 +436,10 @@ a.chip-frame:hover,
     transition: none;
   }
   .steps-grid.has-active .step-card.is-active {
+    transform: none;
+  }
+  .steps-grid.has-active .step-card.slide-left,
+  .steps-grid.has-active .step-card.slide-right {
     transform: none;
   }
 }

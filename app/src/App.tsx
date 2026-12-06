@@ -10,6 +10,7 @@ import Verify from "./pages/Verify.js";
 import VerifyLookup from "./pages/VerifyLookup.js";
 import Library from "./pages/Library.js";
 import Agents from "./pages/Agents.js";
+import Faq from "./pages/Faq.js";
 import ComingSoon from "./pages/ComingSoon.js";
 import { matchRoute, useHashPath } from "./lib/router.js";
 
@@ -48,9 +49,10 @@ function renderRoute(path: string) {
   if (matchRoute("/sell", path)) return <Sell />;
   if (matchRoute("/dashboard", path)) return <Dashboard />;
   if (matchRoute("/agents", path)) return <Agents />;
+  if (matchRoute("/faq", path)) return <Faq />;
   if (matchRoute("/terms", path)) return <ComingSoon title="Terms" />;
   if (matchRoute("/privacy", path)) return <ComingSoon title="Privacy" />;
-  if (matchRoute("/status", path)) return <ComingSoon title="Status" note="Delivery-service health from /api/health will show here once the server exists." />;
+  if (matchRoute("/status", path)) return <ComingSoon title="Status" note="Delivery-service health is live at the server's own /api/health -- an in-app status page summarizing it is still on the build list." />;
   if (matchRoute("/security", path)) return <ComingSoon title="Security model" />;
 
   return <ComingSoon title="Page not found" note={`There's no route for "${path}".`} />;

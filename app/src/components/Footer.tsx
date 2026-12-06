@@ -99,6 +99,7 @@ export default function Footer() {
             <li><a href="#/sell" style={{ color: "var(--silkscreen)" }}>Open a shop</a></li>
             <li><a href="#/library" style={{ color: "var(--silkscreen)" }}>Library</a></li>
             <li><a href="#/verify" style={{ color: "var(--silkscreen)" }}>Verify a license</a></li>
+            <li><a href="#/faq" style={{ color: "var(--silkscreen)" }}>FAQ</a></li>
             <li><span style={{ color: "var(--silkscreen)" }}>Fees: 5%</span></li>
           </ul>
         </nav>
