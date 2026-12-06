@@ -404,31 +404,46 @@ a.chip-frame:hover,
   }
 }
 
-/* -- steps: hover one to the center, the other two slide clear and vanish
-   (away from the active card, never into it or into each other) ------- */
+/* -- steps: hover one and it takes the center, enlarged; the other two
+   just fade down in their own original spot -- nothing slides, nothing
+   stacks. Hover detection lives on a separate, never-moving hit-zone grid
+   layered on top (.steps-hit-grid) so the animation can never carry the
+   pointer off whatever it's currently over -- that was the cause of the
+   flicker in an earlier version of this. ------------------------------- */
 
+.steps-grid-wrap {
+  position: relative;
+}
 .steps-grid {
   position: relative;
+  isolation: isolate;
 }
 .steps-grid .step-card {
   position: relative;
   z-index: 1;
   transition: transform 320ms ease, opacity 320ms ease, border-color 320ms ease;
 }
+.steps-hit-grid {
+  position: absolute;
+  inset: 0;
+  grid-template-rows: 1fr;
+  z-index: 10;
+}
+.steps-hit-cell {
+  pointer-events: none;
+}
 @media (hover: hover) and (min-width: 860px) {
-  .steps-grid.has-active .step-card.slide-left {
-    opacity: 0;
-    transform: translateX(-160%);
-  }
-  .steps-grid.has-active .step-card.slide-right {
-    opacity: 0;
-    transform: translateX(160%);
+  .steps-hit-cell {
+    pointer-events: auto;
   }
   .steps-grid.has-active .step-card.is-active {
     opacity: 1;
-    z-index: 2;
+    z-index: 4;
     border-color: var(--copper);
-    transform: translateX(var(--center-shift, 0px)) scale(1.06);
+    transform: translateX(var(--shift-center, 0px)) scale(1.06);
+  }
+  .steps-grid.has-active .step-card.is-dim {
+    opacity: 0.35;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -436,10 +451,6 @@ a.chip-frame:hover,
     transition: none;
   }
   .steps-grid.has-active .step-card.is-active {
-    transform: none;
-  }
-  .steps-grid.has-active .step-card.slide-left,
-  .steps-grid.has-active .step-card.slide-right {
     transform: none;
   }
 }

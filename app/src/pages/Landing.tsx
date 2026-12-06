@@ -191,32 +191,41 @@ export default function Landing() {
         <p style={{ margin: "8px 0 0", fontSize: 14, color: "var(--ink-3)" }}>
           Hover a step for a closer look, or read the <a href="#/faq">FAQ</a> for the rest.
         </p>
-        <div
-          className={`steps-grid${activeStep !== null ? " has-active" : ""}`}
-          style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 20, marginTop: 24 }}
-          onMouseLeave={() => setActiveStep(null)}
-        >
-          {STEPS.map((s, i) => {
-            const direction = activeStep === null || activeStep === i ? "" : i < activeStep ? " slide-left" : " slide-right";
-            return (
-            <div
-              key={s.tag}
-              className={`step-card${activeStep === i ? " is-active" : ""}${direction}`}
-              onMouseEnter={() => setActiveStep(i)}
-              style={{
-                border: "1px solid var(--ink)",
-                padding: 24,
-                background: "var(--paper-raised)",
-                borderRadius: "var(--radius)",
-                ["--center-shift" as string]: STEP_CENTER_SHIFT[i],
-              }}
-            >
-              <div className="mono" style={{ fontSize: 13, color: "var(--copper)" }}>{s.tag}</div>
-              <h3 style={{ margin: "12px 0 8px", fontSize: 22 }}>{s.title}</h3>
-              <p style={{ margin: 0, fontSize: 16, lineHeight: 1.55, color: "#333" }}>{s.body}</p>
-            </div>
-            );
-          })}
+        <div className="steps-grid-wrap" style={{ marginTop: 24 }}>
+          <div
+            className={`steps-grid${activeStep !== null ? " has-active" : ""}`}
+            style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 20 }}
+          >
+            {STEPS.map((s, i) => {
+              const roleClass = activeStep === null ? "" : activeStep === i ? " is-active" : " is-dim";
+              return (
+              <div
+                key={s.tag}
+                className={`step-card${roleClass}`}
+                style={{
+                  border: "1px solid var(--ink)",
+                  padding: 24,
+                  background: "var(--paper-raised)",
+                  borderRadius: "var(--radius)",
+                  ["--shift-center" as string]: STEP_CENTER_SHIFT[i],
+                }}
+              >
+                <div className="mono" style={{ fontSize: 13, color: "var(--copper)" }}>{s.tag}</div>
+                <h3 style={{ margin: "12px 0 8px", fontSize: 22 }}>{s.title}</h3>
+                <p style={{ margin: 0, fontSize: 16, lineHeight: 1.55, color: "#333" }}>{s.body}</p>
+              </div>
+              );
+            })}
+          </div>
+          <div
+            className="steps-hit-grid"
+            style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 20 }}
+            onMouseLeave={() => setActiveStep(null)}
+          >
+            {STEPS.map((s, i) => (
+              <div key={`${s.tag}-hit`} className="steps-hit-cell" onMouseEnter={() => setActiveStep(i)} />
+            ))}
+          </div>
         </div>
         </div>
       </Reveal>

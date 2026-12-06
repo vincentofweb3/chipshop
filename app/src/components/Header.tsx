@@ -30,18 +30,29 @@ export default function Header() {
           {wallet.address ? <a href="#/dashboard">Dashboard</a> : null}
         </div>
         {wallet.address ? (
-          <button
-            type="button"
-            className="btn"
-            onClick={wrongNetwork ? wallet.switchToXLayer : undefined}
-            title={wrongNetwork ? "Wrong network -- click to switch to X Layer" : wallet.address}
-          >
-            {wrongNetwork ? (
-              <span style={{ color: "var(--amber-text)" }}>⚠ switch to X Layer</span>
-            ) : (
-              <span className="mono">{shortenAddress(wallet.address)}</span>
-            )}
-          </button>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <button
+              type="button"
+              className="btn"
+              onClick={wrongNetwork ? wallet.switchToXLayer : undefined}
+              title={wrongNetwork ? "Wrong network -- click to switch to X Layer" : wallet.address}
+            >
+              {wrongNetwork ? (
+                <span style={{ color: "var(--amber-text)" }}>⚠ switch to X Layer</span>
+              ) : (
+                <span className="mono">{shortenAddress(wallet.address)}</span>
+              )}
+            </button>
+            <button
+              type="button"
+              className="btn"
+              onClick={wallet.disconnect}
+              title="Disconnect this wallet from ChipShop"
+              style={{ padding: "13px 14px" }}
+            >
+              Disconnect
+            </button>
+          </div>
         ) : (
           <button type="button" className="btn btn-dark" onClick={wallet.connect} disabled={wallet.connecting}>
             {wallet.connecting ? "Connecting…" : "Connect wallet"}

@@ -31,11 +31,18 @@ export interface WalletState {
   error: string | null;
   hasProvider: boolean;
   connect: () => Promise<void>;
+  disconnect: () => void;
   switchToXLayer: () => Promise<void>;
   signMessage: (message: string) => Promise<string>;
   signTypedData: (data: unknown) => Promise<string>;
   sendTransaction: (tx: { to: string; data: string; value?: bigint }) => Promise<string>;
 }
+
+// Injected EIP-1193 providers have no real "disconnect" RPC -- the extension
+// still remembers the grant. This flag is our own app's memory that the user
+// chose to disconnect, so the mount effect below doesn't silently
+// reconnect from eth_accounts on the very next render/reload.
+const DISCONNECTED_KEY = "chipshop:wallet-disconnected";
 
 function toHexUtf8(message: string): string {
   const bytes = new TextEncoder().encode(message);
@@ -51,13 +58,15 @@ export function useWallet(): WalletState {
 
   useEffect(() => {
     if (!provider) return;
-    provider
-      .request({ method: "eth_accounts" })
-      .then((accounts) => {
-        const list = accounts as string[];
-        if (list?.length) setAddress(list[0]);
-      })
-      .catch(() => {});
+    if (localStorage.getItem(DISCONNECTED_KEY) !== "1") {
+      provider
+        .request({ method: "eth_accounts" })
+        .then((accounts) => {
+          const list = accounts as string[];
+          if (list?.length) setAddress(list[0]);
+        })
+        .catch(() => {});
+    }
     provider
       .request({ method: "eth_chainId" })
       .then((id) => setChainId(parseInt(id as string, 16)))
@@ -65,6 +74,11 @@ export function useWallet(): WalletState {
 
     const onAccounts = (...args: unknown[]) => {
       const accounts = args[0] as string[];
+      // The extension still remembers the grant after our own disconnect() and
+      // can re-fire this event on its own (tab focus, other dapp activity, etc).
+      // Ignore that while the user has explicitly disconnected; connect() clears
+      // the flag, so a real reconnect still works normally.
+      if (accounts?.length && localStorage.getItem(DISCONNECTED_KEY) === "1") return;
       setAddress(accounts?.[0] ?? null);
     };
     const onChain = (...args: unknown[]) => {
@@ -89,6 +103,7 @@ export function useWallet(): WalletState {
     setError(null);
     try {
       const accounts = (await provider.request({ method: "eth_requestAccounts" })) as string[];
+      localStorage.removeItem(DISCONNECTED_KEY);
       setAddress(accounts[0] ?? null);
       const id = (await provider.request({ method: "eth_chainId" })) as string;
       setChainId(parseInt(id, 16));
@@ -98,6 +113,13 @@ export function useWallet(): WalletState {
       setConnecting(false);
     }
   }, [provider]);
+
+  const disconnect = useCallback(() => {
+    localStorage.setItem(DISCONNECTED_KEY, "1");
+    setAddress(null);
+    setChainId(null);
+    setError(null);
+  }, []);
 
   const switchToXLayer = useCallback(async () => {
     if (!provider) return;
@@ -151,6 +173,7 @@ export function useWallet(): WalletState {
     error,
     hasProvider: !!provider,
     connect,
+    disconnect,
     switchToXLayer,
     signMessage,
     signTypedData,
