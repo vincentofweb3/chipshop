@@ -43,7 +43,9 @@
         "helloWorldBind": "0x06424cf515f02b8e75b8e0b6935a0abb2eb0ea2a2a07e1900e7ece72f2805f97"
       },
       "live": true,
-      "_note": "hello-world only; the real app has not been published here yet"
+      "appPublished": "2026-12-06",
+      "appPublishBoundUntil": "2028-11-23",
+      "_note": "Real app published 2026-12-06 (40 tx, ~0.0035 OKB gas, every file read back byte-for-byte verified) -- see docs/ADDRESSES.md. The hello-world tx hashes above are from the earlier Spike S4 test and are superseded."
     },
     "market": {
       "address": "0x988441AE56e5A66cFDAc660dd60d8AB6b1A78DaC",

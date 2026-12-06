@@ -1,6 +1,6 @@
 # ChipShop for judges
 
-**Try it:** https://chipshop-alpha.vercel.app (live, Vercel) · server: https://chipshop-server-production.up.railway.app (live, Railway) · On-chain copy (DeWEB): hello-world live at https://32-2-272.tapekit.org/, the full app itself is pending publish there · Video: 2:06 narrated demo, `video/renders/video_2026-12-06_09-05-49.mp4` -- every number and tx hash in it is real, pulled from `deployments/xlayer.json` · No wallet needed to browse, quote or verify -- buying and selling now work end to end for real visitors too.
+**Try it:** https://chipshop-alpha.vercel.app (live, Vercel) · server: https://chipshop-server-production.up.railway.app (live, Railway) · On-chain copy (DeWEB): the real app, published 2026-12-06, live at https://32-2-272.tapekit.org/ (bound 12 months, until 2028-11-23) · Video: 2:06 narrated demo, `video/renders/video_2026-12-06_09-05-49.mp4` -- every number and tx hash in it is real, pulled from `deployments/xlayer.json` · No wallet needed to browse, quote or verify -- buying and selling now work end to end for real visitors too.
 
 | Criterion | What we built | Evidence |
 |---|---|---|
