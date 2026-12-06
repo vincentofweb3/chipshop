@@ -17,8 +17,8 @@
       "number": 272,
       "name": "OrderGuard",
       "tx": null,
-      "provisional": true,
-      "_note": "Using an existing processor (OrderGuard) because our own createCPU is blocked on a BEM fee (see docs/ADDRESSES.md). Not created by us -- tx is null because we didn't deploy it, we're building on it. Final processor decision due 2026-12-04 10:00 UTC; update this block (and provisional:false) once decided."
+      "provisional": false,
+      "_note": "Using an existing processor (OrderGuard) because our own createCPU is blocked on a BEM fee (see docs/ADDRESSES.md). Not created by us -- tx is null because we didn't deploy it, we're building on it. Decided (2026-12-06): staying on OrderGuard for submission -- the BEM swap to deploy our own processor was never worth the added risk this close to the deadline, and OrderGuard has since carried every real transaction (6 receipts, 24/24 contract tests) without issue."
     },
     "templateT1": {
       "id": "33",
