@@ -4,7 +4,7 @@
 
 Built for the **X Layer TapeOut Accelerate** hackathon. ChipShop is independent, not an official TapeOut product — see [Trust assumptions](#trust-assumptions).
 
-**Live:** [chipshop-alpha.vercel.app](https://chipshop-alpha.vercel.app) (Vercel) · [32-2-272.tapekit.org](https://32-2-272.tapekit.org/) (on-chain copy, DeWEB) · [docs/demo.mp4](docs/demo.mp4) (2:06 narrated demo — every number and tx hash in it is real)
+**Live:** [chipshop-alpha.vercel.app](https://chipshop-alpha.vercel.app) (Vercel) · [32-2-272.tapekit.org](https://32-2-272.tapekit.org/) (on-chain copy, DeWEB) · Demo video: [YouTube](https://youtu.be/zfvxoHbCCrI) (2:06) or [docs/demo.mp4](docs/demo.mp4) in this repo — every number and tx hash in it is real
 
 ## What it does
 
