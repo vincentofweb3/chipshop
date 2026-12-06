@@ -1,22 +1,27 @@
 # Deploying ChipShop
 
-Two separate deploys: the **server** (API + delivery worker + MCP, Node, needs to run continuously) and the **app** (static frontend). Do these yourself — the server's env vars include private keys, and per our own security rule (`docs/SECURITY.md`), those should never pass through anyone else's hands, including mine.
+Two separate deploys: the **server** (API + delivery worker + MCP, Node, needs to run continuously) and the **app** (static frontend). Both are live:
 
-## 1. Server — Railway or Render
+- Server: **https://chipshop-server-production.up.railway.app** (Railway)
+- App: **https://chipshop-alpha.vercel.app** (Vercel)
 
-Either works; both run a long-lived Node process for free/cheap on a hobby tier.
+## 1. Server — Railway
 
-**Railway:**
-1. https://railway.app → New Project → Deploy from GitHub repo → pick `vincentofweb3/chipshop`.
-2. Settings → set the root directory to `server/`.
-3. Build command: `pnpm install --frozen-lockfile && pnpm build`. Start command: `pnpm start` (runs `node dist/src/listen.js`).
-4. Add every variable below under Variables.
-5. Deploy. Railway gives you a public URL like `https://chipshop-production.up.railway.app` — that's your `PUBLIC_BASE_URL`. Add that var and redeploy once you have it (it needs to know its own URL to build correct links).
+Deployed via the Railway CLI (`railway up`) from the repo root, not the dashboard's GitHub-connect flow. Three real bugs surfaced doing this for the first time — see the commit `7a38325` message and `docs/ADDRESSES.md` for the full story; the short version:
 
-**Render** is the same shape: New → Web Service → connect the repo → root directory `server/` → same build/start commands → add the same env vars → the service gets a `https://<name>.onrender.com` URL, which is your `PUBLIC_BASE_URL`.
+- Railway's current builder (**Railpack**, not the deprecated Nixpacks/`railway.json` combo) looks for `build`/`start` **scripts in the root `package.json`**, not a subdirectory setting. There is no "set root directory to server/" step — the whole monorepo ships, and root `package.json` has:
+  ```json
+  "scripts": {
+    "build": "pnpm --filter @chipshop/circuits run build && pnpm --filter @chipshop/crypto run build && pnpm --filter server run build",
+    "start": "node server/dist/src/listen.js"
+  }
+  ```
+- `server/package.json` pins `"engines": { "node": "22.x" }` — `better-sqlite3`'s native bindings don't compile on bleeding-edge Node (this is also why the Vercel app build is scoped away from `server` entirely; see below).
+- `@chipshop/circuits` and `@chipshop/crypto` needed real `tsc` builds (they never had one before this; dev always ran through `tsx`, which doesn't need compiled output). Each now has a `tsconfig.build.json` (src/ only, explicit `rootDir`) and a `build` script.
 
-### Environment variables to set (values only you should type in)
+To redeploy: `railway up --ci --yes --service chipshop-server` from the repo root (CLI must be logged in, `railway link` to the project first if needed).
 
+### Environment variables (already set on the live service)
 ```
 CHAIN_ID=196
 RPC_URL=https://rpc.xlayer.tech
@@ -27,29 +32,37 @@ DELIVERY_PK=
 DELIVERY_X25519_SK=
 AGENT_PK=
 PORT=8787
-PUBLIC_BASE_URL=        # fill in after the first deploy gives you a URL
+PUBLIC_BASE_URL=https://chipshop-server-production.up.railway.app
 ```
+Set via `railway variable set KEY --stdin --service chipshop-server` (pipes the value in, never prints it, never appears as a CLI arg). The domain's **target port must be set explicitly** (`railway domain update <id> --port 8787`) — a freshly generated domain doesn't know which port to route to by default and 502s until you do.
 
-Pull the exact private keys from your own `.env` (never from chat, never from me) — paste each into the host's dashboard directly. Don't commit `.env`; it already isn't (`.gitignore`).
+A persistent **volume** is mounted at `/app/server/data` (`railway volume add --mount-path /app/server/data`), so the SQLite event-cache/checkpoint survives redeploys — without it, every redeploy replays the entire Purchased-event history from the deploy block before the delivery worker catches up, which took several minutes on a cold run.
 
 ### Verify it's live
 ```bash
-curl https://<your-host>/api/health
-curl https://<your-host>/.well-known/tapeapi.json
+curl https://chipshop-server-production.up.railway.app/api/health
+curl https://chipshop-server-production.up.railway.app/.well-known/tapeapi.json
 ```
 `api/health` should show `"marketConfigured": true` and `"deliveryWorker": {"running": true}`.
 
-## 2. App — Vercel or Cloudflare Pages
+### Render, if you'd rather use it instead
+Same shape, dashboard-driven since there's no official npm-distributed CLI (install via `curl -fsSL https://raw.githubusercontent.com/render-oss/cli/refs/heads/main/bin/install.sh | sh` if you want one): New → Web Service → connect the repo → root directory left as the repo root → build command `pnpm run build` → start command `pnpm run start` → same env vars → the service gets a `https://<name>.onrender.com` URL for `PUBLIC_BASE_URL`.
 
-**Vercel:**
-1. https://vercel.com/new → import `vincentofweb3/chipshop`.
-2. Root directory: `app/`. Framework preset: Vite. Build command: `pnpm build`. Output directory: `dist`.
-3. Environment variable: `VITE_API_BASE=https://<your-hosted-server-url>` (from step 1).
-4. Deploy. You get a `https://chipshop-<hash>.vercel.app` URL — that's the "web host" link for `docs/JUDGES.md` and the submission form.
+## 2. App — Vercel
 
-**Cloudflare Pages** is equivalent: Workers & Pages → Create → connect the repo → root directory `app/` → build command `pnpm build` → output `dist` → same `VITE_API_BASE` env var.
+Already deployed (`vincentofweb3s-projects/chipshop` project). Also CLI-driven, also needed a monorepo-specific fix: Vercel's default `npm install` (scoped to whatever directory you run it from) breaks immediately here, so the repo-root `vercel.json` scopes the install to just the app's own dependency tree:
+```json
+{
+  "installCommand": "pnpm install --frozen-lockfile --filter app...",
+  "buildCommand": "pnpm --filter app build",
+  "outputDirectory": "app/dist"
+}
+```
+`--filter app...` matters beyond "use pnpm correctly" — an unscoped install pulls in `server`'s `better-sqlite3`, which doesn't compile on Vercel's Node version at all (same class of issue as the Railway Node-version pin, opposite fix: here we just don't need that dependency in the frontend build).
 
-Either way, update `docs/JUDGES.md`'s "Try it" line with the real URL once it's live.
+`VITE_API_BASE=https://chipshop-server-production.up.railway.app` is set as a Vercel env var (Production) so the built app points at the real server.
+
+To redeploy: `vercel --yes --prod` **from the repo root** (not `app/`) — running it from `app/` re-links to a different, broken stray project instead of the real one (`vincentofweb3s-projects/chipshop`). If in doubt, `cat .vercel/project.json` and confirm `projectName` before deploying.
 
 ## 3. DeWEB (the on-chain copy)
 

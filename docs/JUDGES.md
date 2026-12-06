@@ -1,6 +1,6 @@
 # ChipShop for judges
 
-**Try it:** https://chipshop-alpha.vercel.app (live, Vercel) · On-chain copy (DeWEB): hello-world live at https://32-2-272.tapekit.org/, the full app itself is pending publish there · Video: pending recording · No wallet needed to browse, quote or verify. Buying/listing need the server hosted too (pending -- see docs/DEPLOY.md), so those still only work against a local server for now.
+**Try it:** https://chipshop-alpha.vercel.app (live, Vercel) · server: https://chipshop-server-production.up.railway.app (live, Railway) · On-chain copy (DeWEB): hello-world live at https://32-2-272.tapekit.org/, the full app itself is pending publish there · Video: pending recording · No wallet needed to browse, quote or verify -- buying and selling now work end to end for real visitors too.
 
 | Criterion | What we built | Evidence |
 |---|---|---|
