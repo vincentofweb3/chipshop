@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
+import { BaseError as ViemBaseError } from "viem";
 import { loadEnv } from "./lib/env.js";
 
 loadEnv();
@@ -83,6 +84,14 @@ app.onError((err, c) => {
   const httpStatus = (err as { httpStatus?: number }).httpStatus;
   if (httpStatus) {
     return c.json({ error: err.name, message: err.message }, httpStatus as 400 | 429 | 501);
+  }
+  if (err instanceof ViemBaseError) {
+    // simulateContract/writeContract throw this on a chain revert -- e.g. "ERC20:
+    // transfer amount exceeds balance" when a buyer's authorization is for more than
+    // their wallet holds. That's a real, actionable answer, not a server fault: surface
+    // viem's own human-readable reason instead of a generic 500.
+    console.error(err.shortMessage, err);
+    return c.json({ error: "ChainReverted", message: err.shortMessage }, 400);
   }
   console.error(err);
   return c.json({ error: "InternalError", message: "unexpected server error" }, 500);
