@@ -8,7 +8,9 @@
   "scripts": {
     "test": "pnpm -r --filter=!app run test",
     "typecheck": "pnpm -r run typecheck",
-    "gitleaks": "gitleaks detect --source . --no-banner"
+    "gitleaks": "gitleaks detect --source . --no-banner",
+    "build": "pnpm --filter @chipshop/circuits run build && pnpm --filter @chipshop/crypto run build && pnpm --filter server run build",
+    "start": "node server/dist/src/listen.js"
   },
   "devDependencies": {
     "typescript": "^5.7.3"

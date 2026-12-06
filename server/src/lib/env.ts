@@ -6,9 +6,23 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+// Walks up from this file to the repo root, marked by pnpm-workspace.yaml --
+// a fixed hop count breaks depending on whether this runs as source
+// (server/src/lib/env.ts, via tsx) or compiled output (one level deeper,
+// server/dist/src/lib/env.js, via plain `node` in production).
+function findRepoRoot(startDir: string): string {
+  let dir = startDir;
+  for (let i = 0; i < 10; i++) {
+    if (existsSync(path.join(dir, "pnpm-workspace.yaml"))) return dir;
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  throw new Error(`could not find repo root (pnpm-workspace.yaml) walking up from ${startDir}`);
+}
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-// server/src/lib/env.ts -> repo root is three levels up.
-export const REPO_ROOT = path.resolve(__dirname, "../../..");
+export const REPO_ROOT = findRepoRoot(__dirname);
 
 let loaded = false;
 
