@@ -12,6 +12,7 @@ export default function Library() {
     error: null,
     receipts: null,
   });
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [downloads, setDownloads] = useState<Record<string, { state: DownloadState; error?: string }>>({});
 
   const wrongNetwork = wallet.address && wallet.chainId !== null && wallet.chainId !== X_LAYER_CHAIN_ID;
@@ -20,7 +21,8 @@ export default function Library() {
     if (!wallet.address || wrongNetwork) return;
     let cancelled = false;
     setState({ loading: true, error: null, receipts: null });
-    fetchMyReceipts(wallet.address as `0x${string}`)
+    setProgress(null);
+    fetchMyReceipts(wallet.address as `0x${string}`, (done, total) => !cancelled && setProgress({ done, total }))
       .then((receipts) => !cancelled && setState({ loading: false, error: null, receipts }))
       .catch((err: unknown) => !cancelled && setState({ loading: false, error: err instanceof Error ? err.message : String(err), receipts: null }));
     return () => {
@@ -79,9 +81,25 @@ export default function Library() {
   }
 
   if (state.loading) {
+    const pct = progress && progress.total > 0 ? Math.round((progress.done / progress.total) * 100) : 0;
     return (
       <main className="container" style={{ padding: "32px 0 64px", textAlign: "center" }}>
-        <p className="mono" style={{ color: "var(--ink-3)" }}>Scanning X Layer for your purchases…</p>
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
+          <span className="network-dot pending" aria-hidden="true" />
+          <p className="mono" style={{ color: "var(--ink-3)", margin: 0 }}>
+            {progress ? `Looking for your purchases: ${progress.done}/${progress.total}` : "Reading X Layer directly"}
+          </p>
+        </div>
+        {progress ? (
+          <div style={{ maxWidth: 360, margin: "0 auto", height: 4, background: "var(--rule)", borderRadius: 2, overflow: "hidden" }}>
+            <div style={{ width: `${pct}%`, height: "100%", background: "var(--copper)", transition: "width 200ms ease" }} />
+          </div>
+        ) : null}
+        <p style={{ marginTop: 16, fontSize: 14, color: "var(--ink-3)", maxWidth: 480, marginLeft: "auto", marginRight: "auto" }}>
+          There's no central index of your purchases -- ChipShop reads straight from the chain, so this stays
+          true even if ChipShop disappears. First visit can take a while on the public RPC; your browser
+          remembers where it left off, so every visit after this one is instant.
+        </p>
       </main>
     );
   }

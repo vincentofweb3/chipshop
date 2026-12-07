@@ -1,7 +1,13 @@
 import { useRef, useEffect, useState } from "react";
 import { useWallet, X_LAYER_CHAIN_ID } from "../lib/wallet.js";
 import { DEPLOYMENTS, oklinkAddressUrl, shortenAddress } from "../lib/deployments.js";
-import { fetchDashboard, formatUsd0, type DashboardData } from "../lib/dashboard.js";
+import { fetchDashboard, formatUsd0, type DashboardData, type DashboardProgress } from "../lib/dashboard.js";
+
+const PHASE_LABEL: Record<Parameters<DashboardProgress>[0], string> = {
+  shops: "Looking for your shops",
+  products: "Looking for your products",
+  sales: "Looking for your sales",
+};
 import { addProduct, type AddProductResult, type AddProductStep } from "../lib/addProduct.js";
 
 const ADD_STAGES: { step: AddProductStep; label: string }[] = [
@@ -23,6 +29,7 @@ export default function Dashboard() {
     error: null,
     data: null,
   });
+  const [progress, setProgress] = useState<{ phase: Parameters<DashboardProgress>[0]; done: number; total: number } | null>(null);
 
   const wrongNetwork = wallet.address && wallet.chainId !== null && wallet.chainId !== X_LAYER_CHAIN_ID;
 
@@ -68,7 +75,8 @@ export default function Dashboard() {
     if (!wallet.address || wrongNetwork) return;
     let cancelled = false;
     setState({ loading: true, error: null, data: null });
-    fetchDashboard(wallet.address as `0x${string}`)
+    setProgress(null);
+    fetchDashboard(wallet.address as `0x${string}`, (phase, done, total) => !cancelled && setProgress({ phase, done, total }))
       .then((data) => !cancelled && setState({ loading: false, error: null, data }))
       .catch((err: unknown) => !cancelled && setState({ loading: false, error: err instanceof Error ? err.message : String(err), data: null }));
     return () => {
@@ -100,10 +108,24 @@ export default function Dashboard() {
   }
 
   if (state.loading) {
+    const pct = progress && progress.total > 0 ? Math.round((progress.done / progress.total) * 100) : 0;
     return (
       <main className="container" style={{ padding: "32px 0 64px", textAlign: "center" }}>
-        <p className="mono" style={{ color: "var(--ink-3)" }}>
-          Scanning X Layer for your shops, products and sales -- this can take a minute or two on the public RPC.
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
+          <span className="network-dot pending" aria-hidden="true" />
+          <p className="mono" style={{ color: "var(--ink-3)", margin: 0 }}>
+            {progress ? `${PHASE_LABEL[progress.phase]}: ${progress.done}/${progress.total}` : "Reading X Layer directly"}
+          </p>
+        </div>
+        {progress ? (
+          <div style={{ maxWidth: 360, margin: "0 auto", height: 4, background: "var(--rule)", borderRadius: 2, overflow: "hidden" }}>
+            <div style={{ width: `${pct}%`, height: "100%", background: "var(--copper)", transition: "width 200ms ease" }} />
+          </div>
+        ) : null}
+        <p style={{ marginTop: 16, fontSize: 14, color: "var(--ink-3)", maxWidth: 480, marginLeft: "auto", marginRight: "auto" }}>
+          There's no central index of "everything this wallet owns" -- ChipShop reads straight from the chain so
+          this stays true even if ChipShop disappears. First visit can take several minutes on the public RPC;
+          your browser remembers where it left off, so every visit after this one is instant.
         </p>
       </main>
     );

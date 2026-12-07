@@ -8,7 +8,7 @@
 import { parseAbi } from "viem";
 import { withFallbackRpc } from "./chain.js";
 import { DEPLOYMENTS } from "./deployments.js";
-import { cachedScan } from "./eventCache.js";
+import { cachedScan, pagedConcurrent } from "./eventCache.js";
 import { policyFromBits } from "./product.js";
 import type { ShopPolicy } from "./license.js";
 
@@ -65,10 +65,8 @@ export async function fetchShopProducts(shopId: bigint): Promise<ShopProductSumm
   const deployBlock = BigInt(DEPLOYMENTS.chipshop.market.deployBlock ?? 0);
   return withFallbackRpc(async (client) => {
     const latest = await client.getBlockNumber();
-    return cachedScan(`shopProducts.${shopId}`, deployBlock, latest, async (start0, end0) => {
-      const out: ShopProductSummary[] = [];
-      for (let start = start0; start <= end0; start += 100n) {
-        const end = start + 99n > end0 ? end0 : start + 99n;
+    return cachedScan(`shopProducts.${shopId}`, deployBlock, latest, (start0, end0) =>
+      pagedConcurrent(start0, end0, 100n, 5, async (start, end) => {
         const logs = await client.getContractEvents({
           address: market,
           abi: MARKET_ABI,
@@ -77,14 +75,11 @@ export async function fetchShopProducts(shopId: bigint): Promise<ShopProductSumm
           fromBlock: start,
           toBlock: end,
         });
-        for (const log of logs) {
-          if (log.args.productId !== undefined) {
-            out.push({ productId: log.args.productId, basePrice: log.args.basePrice ?? 0n, meta: log.args.meta ?? "" });
-          }
-        }
-      }
-      return out;
-    });
+        return logs
+          .filter((l) => l.args.productId !== undefined)
+          .map((l) => ({ productId: l.args.productId!, basePrice: l.args.basePrice ?? 0n, meta: l.args.meta ?? "" }));
+      }),
+    );
   });
 }
 

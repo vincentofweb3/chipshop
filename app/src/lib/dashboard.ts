@@ -13,7 +13,7 @@
 import { parseAbi } from "viem";
 import { withFallbackRpc } from "./chain.js";
 import { DEPLOYMENTS } from "./deployments.js";
-import { cachedScan } from "./eventCache.js";
+import { cachedScan, pagedConcurrent } from "./eventCache.js";
 import { policyFromBits } from "./product.js";
 import type { ShopPolicy } from "./license.js";
 
@@ -60,21 +60,19 @@ async function pagedEvents<T>(
   cacheKey: string,
   fromBlock: bigint,
   scan: (client: Parameters<Parameters<typeof withFallbackRpc>[0]>[0], start: bigint, end: bigint) => Promise<T[]>,
+  onProgress?: (done: number, total: number) => void,
 ): Promise<T[]> {
   return withFallbackRpc(async (client) => {
     const latest = await client.getBlockNumber();
-    return cachedScan(cacheKey, fromBlock, latest, async (start0, end0) => {
-      const out: T[] = [];
-      for (let start = start0; start <= end0; start += 100n) {
-        const end = start + 99n > end0 ? end0 : start + 99n;
-        out.push(...(await scan(client, start, end)));
-      }
-      return out;
-    });
+    return cachedScan(cacheKey, fromBlock, latest, (start0, end0) =>
+      pagedConcurrent(start0, end0, 100n, 5, (start, end) => scan(client, start, end), onProgress),
+    );
   });
 }
 
-export async function fetchDashboard(owner: `0x${string}`): Promise<DashboardData> {
+export type DashboardProgress = (phase: "shops" | "products" | "sales", done: number, total: number) => void;
+
+export async function fetchDashboard(owner: `0x${string}`, onProgress?: DashboardProgress): Promise<DashboardData> {
   const market = DEPLOYMENTS.chipshop.market.address;
   if (!market) throw new Error("ChipShopMarket is not deployed yet");
   const addr = market as `0x${string}`;
@@ -82,8 +80,11 @@ export async function fetchDashboard(owner: `0x${string}`): Promise<DashboardDat
   const deployBlock = BigInt(DEPLOYMENTS.chipshop.market.deployBlock ?? 0);
 
   // 1. Candidate shops this address registered.
-  const registeredLogs = await pagedEvents(`shopsRegistered.${owner.toLowerCase()}`, deployBlock, (client, start, end) =>
-    client.getContractEvents({ address: addr, abi: MARKET_ABI, eventName: "ShopRegistered", args: { owner }, fromBlock: start, toBlock: end }),
+  const registeredLogs = await pagedEvents(
+    `shopsRegistered.${owner.toLowerCase()}`,
+    deployBlock,
+    (client, start, end) => client.getContractEvents({ address: addr, abi: MARKET_ABI, eventName: "ShopRegistered", args: { owner }, fromBlock: start, toBlock: end }),
+    (done, total) => onProgress?.("shops", done, total),
   );
   const candidateIds = [...new Set(registeredLogs.map((l) => l.args.shopId).filter((x): x is bigint => x !== undefined))];
 
@@ -124,8 +125,11 @@ export async function fetchDashboard(owner: `0x${string}`): Promise<DashboardDat
   // Cached by owner, not by the owned-id set -- if a shop is acquired after the first
   // scan, this won't backfill that shop's pre-acquisition history. Acceptable for now;
   // `clearCachedScan` can force a full rescan if that ever matters.
-  const productLogs = await pagedEvents(`productsListed.${owner.toLowerCase()}`, deployBlock, (client, start, end) =>
-    client.getContractEvents({ address: addr, abi: MARKET_ABI, eventName: "ProductListed", args: { shopId: ownedIds }, fromBlock: start, toBlock: end }),
+  const productLogs = await pagedEvents(
+    `productsListed.${owner.toLowerCase()}`,
+    deployBlock,
+    (client, start, end) => client.getContractEvents({ address: addr, abi: MARKET_ABI, eventName: "ProductListed", args: { shopId: ownedIds }, fromBlock: start, toBlock: end }),
+    (done, total) => onProgress?.("products", done, total),
   );
   const products: DashboardProduct[] = productLogs
     .filter((l) => l.args.productId !== undefined && l.args.shopId !== undefined)
@@ -136,8 +140,11 @@ export async function fetchDashboard(owner: `0x${string}`): Promise<DashboardDat
   const sales: DashboardSale[] = [];
   let volume = 0n;
   if (productIds.length > 0) {
-    const purchaseLogs = await pagedEvents(`purchased.${owner.toLowerCase()}`, deployBlock, (client, start, end) =>
-      client.getContractEvents({ address: addr, abi: MARKET_ABI, eventName: "Purchased", args: { productId: productIds }, fromBlock: start, toBlock: end }),
+    const purchaseLogs = await pagedEvents(
+      `purchased.${owner.toLowerCase()}`,
+      deployBlock,
+      (client, start, end) => client.getContractEvents({ address: addr, abi: MARKET_ABI, eventName: "Purchased", args: { productId: productIds }, fromBlock: start, toBlock: end }),
+      (done, total) => onProgress?.("sales", done, total),
     );
     for (const log of purchaseLogs) {
       const { receiptId, productId, from, price } = log.args;

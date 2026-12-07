@@ -78,3 +78,66 @@ export function clearCachedScan(key: string): void {
     // ignore
   }
 }
+
+/**
+ * Chunks [start0, end0] into `chunk`-sized ranges and fetches them with
+ * `concurrency` requests in flight at once, instead of one at a time. A
+ * cold scan from the deploy block can need thousands of 100-block chunks
+ * (this RPC's eth_getLogs cap) -- awaiting them sequentially was the real
+ * reason a first-ever Dashboard/Library load could take several minutes,
+ * and only getting slower as more blocks pass. Order is preserved in the
+ * returned array regardless of which chunk resolves first.
+ *
+ * This RPC rate-limits aggressively under concurrency -- measured against
+ * the live endpoint, concurrency 10 made over half the requests come back
+ * `429 over rate limit`, and even concurrency 5 saw a handful. Each chunk
+ * fetch is retried with exponential backoff (plus jitter) so a rate-limited
+ * chunk recovers instead of throwing and failing the whole scan; callers
+ * should still pass a modest concurrency (5 is the tested-safe default used
+ * everywhere this is called).
+ */
+async function fetchWithRetry<T>(
+  fetchRange: (start: bigint, end: bigint) => Promise<T>,
+  start: bigint,
+  end: bigint,
+  maxAttempts = 6,
+): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fetchRange(start, end);
+    } catch (err) {
+      if (attempt >= maxAttempts) throw err;
+      const delay = Math.min(300 * 2 ** (attempt - 1), 8000) + Math.random() * 200;
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+  }
+}
+
+export async function pagedConcurrent<T>(
+  start0: bigint,
+  end0: bigint,
+  chunk: bigint,
+  concurrency: number,
+  fetchRange: (start: bigint, end: bigint) => Promise<T[]>,
+  onProgress?: (done: number, total: number) => void,
+): Promise<T[]> {
+  const ranges: [bigint, bigint][] = [];
+  for (let start = start0; start <= end0; start += chunk) {
+    const end = start + chunk - 1n > end0 ? end0 : start + chunk - 1n;
+    ranges.push([start, end]);
+  }
+  const results: T[][] = new Array(ranges.length);
+  let next = 0;
+  let done = 0;
+  async function worker(): Promise<void> {
+    for (;;) {
+      const i = next++;
+      if (i >= ranges.length) return;
+      const [s, e] = ranges[i];
+      results[i] = await fetchWithRetry(fetchRange, s, e);
+      onProgress?.(++done, ranges.length);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(concurrency, ranges.length) }, worker));
+  return results.flat();
+}

@@ -14,7 +14,7 @@ import { parseAbi } from "viem";
 import { unseal, decryptFile } from "@chipshop/crypto";
 import { withFallbackRpc } from "./chain.js";
 import { DEPLOYMENTS } from "./deployments.js";
-import { cachedScan, cachedLookup } from "./eventCache.js";
+import { cachedScan, cachedLookup, pagedConcurrent } from "./eventCache.js";
 import { fetchProductMeta } from "./product.js";
 
 const MARKET_ABI = parseAbi([
@@ -35,7 +35,7 @@ export interface LibraryReceipt {
   title: string;
 }
 
-export async function fetchMyReceipts(buyer: `0x${string}`): Promise<LibraryReceipt[]> {
+export async function fetchMyReceipts(buyer: `0x${string}`, onProgress?: (done: number, total: number) => void): Promise<LibraryReceipt[]> {
   const market = DEPLOYMENTS.chipshop.market.address;
   if (!market) throw new Error("ChipShopMarket is not deployed yet");
   const addr = market as `0x${string}`;
@@ -43,26 +43,28 @@ export async function fetchMyReceipts(buyer: `0x${string}`): Promise<LibraryRece
 
   const purchasedLogs = await withFallbackRpc(async (client) => {
     const latest = await client.getBlockNumber();
-    return cachedScan(`myReceipts.${buyer.toLowerCase()}`, deployBlock, latest, async (start0, end0) => {
-      const out: { receiptId: bigint; productId: bigint; price: bigint }[] = [];
-      for (let start = start0; start <= end0; start += 100n) {
-        const end = start + 99n > end0 ? end0 : start + 99n;
-        const logs = await client.getContractEvents({
-          address: addr,
-          abi: MARKET_ABI,
-          eventName: "Purchased",
-          args: { from: buyer },
-          fromBlock: start,
-          toBlock: end,
-        });
-        for (const log of logs) {
-          if (log.args.receiptId !== undefined && log.args.productId !== undefined) {
-            out.push({ receiptId: log.args.receiptId, productId: log.args.productId, price: log.args.price ?? 0n });
-          }
-        }
-      }
-      return out;
-    });
+    return cachedScan(`myReceipts.${buyer.toLowerCase()}`, deployBlock, latest, (start0, end0) =>
+      pagedConcurrent(
+        start0,
+        end0,
+        100n,
+        5,
+        async (start, end) => {
+          const logs = await client.getContractEvents({
+            address: addr,
+            abi: MARKET_ABI,
+            eventName: "Purchased",
+            args: { from: buyer },
+            fromBlock: start,
+            toBlock: end,
+          });
+          return logs
+            .filter((l) => l.args.receiptId !== undefined && l.args.productId !== undefined)
+            .map((l) => ({ receiptId: l.args.receiptId!, productId: l.args.productId!, price: l.args.price ?? 0n }));
+        },
+        onProgress,
+      ),
+    );
   });
 
   return Promise.all(
@@ -94,19 +96,10 @@ export async function decryptReceipt(
   const sealedKey = await cachedLookup(`delivered.${receiptId}`, () =>
     withFallbackRpc(async (client) => {
       const latest = await client.getBlockNumber();
-      for (let start = deployBlock; start <= latest; start += 100n) {
-        const end = start + 99n > latest ? latest : start + 99n;
-        const logs = await client.getContractEvents({
-          address: market,
-          abi: MARKET_ABI,
-          eventName: "Delivered",
-          args: { receiptId },
-          fromBlock: start,
-          toBlock: end,
-        });
-        if (logs.length) return logs[logs.length - 1]!.args.sealedKey ?? null;
-      }
-      return null;
+      const logs = await pagedConcurrent(deployBlock, latest, 100n, 5, (start, end) =>
+        client.getContractEvents({ address: market, abi: MARKET_ABI, eventName: "Delivered", args: { receiptId }, fromBlock: start, toBlock: end }),
+      );
+      return logs.length ? (logs[logs.length - 1]!.args.sealedKey ?? null) : null;
     }),
   );
   if (!sealedKey) throw new Error(`no Delivered event found for receipt #${receiptId}`);
