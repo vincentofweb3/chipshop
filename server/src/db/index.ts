@@ -189,18 +189,30 @@ export function markDeliveryFailed(db: DB, receiptId: string, error: string): vo
 // --- rate limiting --------------------------------------------------------
 
 /** Returns true (and increments) if `address` is still under `maxPerDay` for today (UTC); false if already at the cap. */
-export function checkAndIncrementRateLimit(db: DB, address: string, maxPerDay: number, now = new Date()): boolean {
+/** Read-only: true if `address` has not yet used up its daily quota. Does not record anything -- use this to fail fast before doing real on-chain work, and call `incrementRateLimit` only once that work actually succeeds, so a failed attempt (RPC hiccup, relayer out of gas, etc.) never burns the user's quota for nothing. */
+export function hasRateLimitRemaining(db: DB, address: string, maxPerDay: number, now = new Date()): boolean {
   const day = now.toISOString().slice(0, 10); // YYYY-MM-DD, UTC
   const addr = address.toLowerCase();
   const row = db.prepare("SELECT count FROM rate_limits WHERE address = ? AND day = ?").get(addr, day) as
     | { count: number }
     | undefined;
-  const current = row?.count ?? 0;
-  if (current >= maxPerDay) return false;
+  return (row?.count ?? 0) < maxPerDay;
+}
+
+/** Call only after the gated action has actually succeeded. */
+export function incrementRateLimit(db: DB, address: string, now = new Date()): void {
+  const day = now.toISOString().slice(0, 10); // YYYY-MM-DD, UTC
+  const addr = address.toLowerCase();
   db.prepare(
     `INSERT INTO rate_limits (address, day, count) VALUES (?, ?, 1)
      ON CONFLICT(address, day) DO UPDATE SET count = count + 1`,
   ).run(addr, day);
+}
+
+/** @deprecated kept only for any external callers -- prefer hasRateLimitRemaining + incrementRateLimit so failures don't burn quota. */
+export function checkAndIncrementRateLimit(db: DB, address: string, maxPerDay: number, now = new Date()): boolean {
+  if (!hasRateLimitRemaining(db, address, maxPerDay, now)) return false;
+  incrementRateLimit(db, address, now);
   return true;
 }
 

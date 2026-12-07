@@ -186,7 +186,19 @@ export default function Sell() {
               })}
             </div>
             {mintState.phase === "error" ? (
-              <p style={{ margin: "10px 0 0", fontSize: 13, color: "var(--amber-text, #8A6A12)" }}>{mintState.error}</p>
+              <div
+                style={{
+                  marginTop: 12,
+                  padding: 12,
+                  border: "1px solid #B3261E",
+                  background: "#FDECEA",
+                  borderRadius: "var(--radius)",
+                }}
+              >
+                <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: "#B3261E" }}>Minting failed -- nothing was charged to you.</p>
+                <p style={{ margin: "4px 0 0", fontSize: 13, color: "#8C1D18" }}>{mintState.error}</p>
+                <p style={{ margin: "6px 0 0", fontSize: 12, color: "#8C1D18" }}>Tap "Mint my shop chip" to try again.</p>
+              </div>
             ) : null}
             {mintState.phase === "done" && mintState.result ? (
               <p style={{ margin: "10px 0 0", fontSize: 13, color: "var(--ink-2)" }}>

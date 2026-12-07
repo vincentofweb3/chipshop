@@ -25,14 +25,20 @@ import { Hono } from "hono";
 import { decodeEventLog, getAddress, isAddress, keccak256, recoverTypedDataAddress, toBytes, toHex, type Address, type Hex } from "viem";
 import { bitsToPolicy, buildShopNetlist } from "@chipshop/circuits";
 import type { DB } from "../db/index.js";
-import { checkAndIncrementRateLimit, claimSponsorSalt } from "../db/index.js";
+import { claimSponsorSalt, hasRateLimitRemaining, incrementRateLimit } from "../db/index.js";
 import { BadRequestError, NotImplementedError, RateLimitedError } from "../lib/errors.js";
 import { loadDeployments } from "../lib/deployments.js";
 import { getRelayerWalletClient, parseAddress, publicClient, CHAIN_ID } from "../lib/chain.js";
+import { withRetry } from "../lib/retry.js";
 import { chipShopMarketAbi } from "../abi/market.js";
 import { processorAbi } from "../abi/processor.js";
 
-export const SPONSOR_RATE_LIMIT_PER_DAY = 2;
+// Raised from 2 to 5 on 2026-12-07 (submission day): a failed attempt used
+// to burn one of these for nothing (see the rate-limit-before-success fix
+// below) -- a higher cap is cheap insurance against the same real tester
+// getting walled off again by transient RPC flakiness on the busiest day
+// for the shared public RPC.
+export const SPONSOR_RATE_LIMIT_PER_DAY = 5;
 const REGISTER_DEADLINE_SECONDS = 15 * 60;
 
 /** Domain + types for the owner's EIP-712 "CreateShop" authorization -- our own off-chain gate, not read by any contract. */
@@ -189,7 +195,11 @@ export function sponsorRoute(db: DB) {
       throw new InvalidSignatureError("salt already used -- replayed signature");
     }
 
-    if (!checkAndIncrementRateLimit(db, req.owner, SPONSOR_RATE_LIMIT_PER_DAY)) {
+    // Read-only check here (fail fast, don't spend relayer gas if already at
+    // the limit); the actual increment happens only after the mint+transfer
+    // below truly succeeds on chain, so a failed attempt never burns the
+    // user's daily quota for nothing.
+    if (!hasRateLimitRemaining(db, req.owner, SPONSOR_RATE_LIMIT_PER_DAY)) {
       throw new RateLimitedError(`rate limit: max ${SPONSOR_RATE_LIMIT_PER_DAY} sponsored shops per address per day`);
     }
 
@@ -211,18 +221,30 @@ export function sponsorRoute(db: DB) {
     const netlist = buildShopNetlist(toBytes(processorAddress), BigInt(deployments.chipshop.templateT1.id), policy);
 
     const wallet = getRelayerWalletClient();
-    const fee = await publicClient.readContract({ address: processorAddress, abi: processorAbi, functionName: "TAPEOUT_FEE" });
+    const fee = await withRetry(() =>
+      publicClient.readContract({ address: processorAddress, abi: processorAbi, functionName: "TAPEOUT_FEE" }),
+    );
 
-    const { request: tapeoutRequest } = await publicClient.simulateContract({
-      address: processorAddress,
-      abi: processorAbi,
-      functionName: "tapeout",
-      args: [toHex(netlist), 5, 8],
-      value: fee,
-      account: wallet.account,
-    });
+    const { request: tapeoutRequest } = await withRetry(() =>
+      publicClient.simulateContract({
+        address: processorAddress,
+        abi: processorAbi,
+        functionName: "tapeout",
+        args: [toHex(netlist), 5, 8],
+        value: fee,
+        account: wallet.account,
+      }),
+    );
+    // writeContract is NOT retried: a "timeout" here can mean the tx was
+    // actually broadcast and we just didn't see the response in time, and a
+    // retry would fetch a fresh nonce and risk a double tapeout (paying the
+    // fee twice, minting two NFTs). waitForTransactionReceipt is just
+    // polling, so it's safe to retry.
     const tapeoutTx = await wallet.writeContract(tapeoutRequest);
-    const tapeoutReceipt = await publicClient.waitForTransactionReceipt({ hash: tapeoutTx });
+    const tapeoutReceipt = await withRetry(() => publicClient.waitForTransactionReceipt({ hash: tapeoutTx }));
+    if (tapeoutReceipt.status !== "success") {
+      throw new Error(`tapeout reverted on chain (tx ${tapeoutTx})`);
+    }
 
     let shopId: bigint | undefined;
     for (const log of tapeoutReceipt.logs) {
@@ -237,15 +259,25 @@ export function sponsorRoute(db: DB) {
     }
     if (shopId === undefined) throw new Error(`TapedOut event not found in tapeout tx ${tapeoutTx}`);
 
-    const { request: transferRequest } = await publicClient.simulateContract({
-      address: processorAddress,
-      abi: processorAbi,
-      functionName: "transferFrom",
-      args: [wallet.account.address, req.owner, shopId],
-      account: wallet.account,
-    });
+    const { request: transferRequest } = await withRetry(() =>
+      publicClient.simulateContract({
+        address: processorAddress,
+        abi: processorAbi,
+        functionName: "transferFrom",
+        args: [wallet.account.address, req.owner, shopId],
+        account: wallet.account,
+      }),
+    );
     const transferTx = await wallet.writeContract(transferRequest);
-    await publicClient.waitForTransactionReceipt({ hash: transferTx });
+    const transferReceipt = await withRetry(() => publicClient.waitForTransactionReceipt({ hash: transferTx }));
+    if (transferReceipt.status !== "success") {
+      throw new Error(`shop NFT transfer reverted on chain (tx ${transferTx})`);
+    }
+
+    // Only now -- the shop NFT is confirmed in the owner's wallet on chain --
+    // does this attempt count against the daily quota. A failure anywhere
+    // above throws before this line, so it costs the user nothing.
+    incrementRateLimit(db, req.owner);
 
     const deadline = BigInt(Math.floor(Date.now() / 1000) + REGISTER_DEADLINE_SECONDS);
     return c.json({ shopId: shopId.toString(), deadline: deadline.toString(), tapeoutTx, transferTx });
@@ -269,14 +301,25 @@ export function sponsorRoute(db: DB) {
     }
 
     const wallet = getRelayerWalletClient();
-    const { request } = await publicClient.simulateContract({
-      address: marketAddress,
-      abi: chipShopMarketAbi,
-      functionName: "registerShopFor",
-      args: [req.shopId, req.owner, req.meta, req.deadline, req.signature],
-      account: wallet.account,
-    });
+    const { request } = await withRetry(() =>
+      publicClient.simulateContract({
+        address: marketAddress,
+        abi: chipShopMarketAbi,
+        functionName: "registerShopFor",
+        args: [req.shopId, req.owner, req.meta, req.deadline, req.signature],
+        account: wallet.account,
+      }),
+    );
     const registerTx = await wallet.writeContract(request);
+    // Wait for confirmation before reporting success -- previously this
+    // returned right after broadcast, so a late revert (e.g. the signed
+    // deadline lapsing while the relayer's tx sat in the mempool) would
+    // still show the seller "Done [checkmark]" in the UI even though the shop was
+    // never actually registered on chain.
+    const registerReceipt = await withRetry(() => publicClient.waitForTransactionReceipt({ hash: registerTx }));
+    if (registerReceipt.status !== "success") {
+      throw new Error(`registerShopFor reverted on chain (tx ${registerTx}) -- ask the owner to sign again`);
+    }
     return c.json({ registerTx });
   });
 
