@@ -57,8 +57,18 @@ export async function mintShop(
   onStep("signing-create");
   const salt = randomHex32();
   const policyBits = policyToBits(policy);
+  // IMPORTANT: this domain's verifyingContract must match the server's
+  // `sponsorTypedData()` exactly -- it falls back to the zero address only
+  // when ChipShopMarket isn't deployed yet, and uses the real market address
+  // once it is. Hardcoding the zero address here (as this used to do) meant
+  // every real mint request failed EIP-712 recovery the moment the market
+  // address was written to deployments/xlayer.json, with no way to tell from
+  // the UI alone -- confirmed 2026-12-07 by recovering a zero-address-signed
+  // CreateShop signature locally (it recovers fine) against what the live
+  // server actually expects (it rejected it).
+  const createShopVerifyingContract = DEPLOYMENTS.chipshop.market.address ?? "0x0000000000000000000000000000000000000000";
   const createSig = await wallet.signTypedData({
-    domain: { name: "ChipShop", version: "1", chainId: X_LAYER_CHAIN_ID, verifyingContract: "0x0000000000000000000000000000000000000000" },
+    domain: { name: "ChipShop", version: "1", chainId: X_LAYER_CHAIN_ID, verifyingContract: createShopVerifyingContract },
     types: {
       EIP712Domain: [
         { name: "name", type: "string" },
